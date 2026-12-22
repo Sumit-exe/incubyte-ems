@@ -2,6 +2,7 @@ name: Frontend
 on:
   push:
     paths: ["frontend/**", ".github/workflows/frontend.yml"]
+  workflow_dispatch: # allows a manual run
 permissions:
   contents: read
 jobs:
