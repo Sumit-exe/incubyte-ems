@@ -1,0 +1,15 @@
+# Overrides the main application.yml so tests never depend on a local .env.
+spring:
+  config:
+    import: ""
+  datasource:
+    url: "" # supplied by Testcontainers
+    username: ""
+    password: ""
+app:
+  cors:
+    allowed-origins: http://localhost:5173
+  security:
+    jwt-secret: test-only-secret-test-only-secret
+    hr-username: test-hr
+    hr-password: test-only-password
