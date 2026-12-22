@@ -1,0 +1,12 @@
+# Builds and serves the static frontend. Values come from frontend/.env.
+# Needs the Dockerfile that arrives with the frontend scaffold.
+name: ems-frontend
+
+services:
+  web:
+    build:
+      context: .
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT}:80"

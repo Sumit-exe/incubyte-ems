@@ -1,0 +1,44 @@
+# Trade-offs
+
+Each entry gives the choice, what it costs, and what would change our mind.
+
+### React rather than Angular
+**Decided: React.** The brief reads "ReactJS or NextJS. Angular for Java", which may mean Java candidates are expected to use Angular. We chose React knowing this; the company has not been asked to confirm.
+**Cost:** a possible mismatch with the reviewer's expectation.
+**Revisit if:** the company confirms Angular is required. The backend and API would not change.
+
+### PostgreSQL rather than SQLite
+Median pay is central to the product, and PostgreSQL computes it natively with `percentile_cont`. It also has true decimal types, and its data survives redeploys of the backend container.
+**Cost:** a database server to run locally and host.
+**Revisit if:** the product became a single-machine tool.
+
+### Append-only salary history rather than a salary column
+"How did they get there?" cannot be answered if raises overwrite the old value.
+**Cost:** every read of current pay must find the latest effective record.
+**Revisit if:** that lookup misses its performance target; then store the current record's id on the employee.
+
+### Fixed exchange rates rather than live ones
+Totals change only when pay changes, and tests stay deterministic.
+**Cost:** USD totals drift from the market, so the rate date is always shown.
+**Revisit if:** Finance needs figures at a specific month's rate; then keep rates by date.
+
+### SQL aggregates rather than calculating in Java
+The database returns a handful of rows instead of sending 10,000 to the application.
+**Cost:** these queries need tests against real PostgreSQL, which are slower than unit tests.
+
+### Bearer token rather than a session cookie
+The two apps deploy to different domains, where browsers increasingly block cross-site cookies.
+**Cost:** JavaScript can read the token. It is short-lived and held in memory, so a page refresh requires signing in again.
+**Revisit if:** both apps share a parent domain; then an HTTP-only cookie is better.
+
+### Single login rather than no login or full user management
+An open salary application would be wrong even as a demo, while roles serve nobody in a one-persona product.
+**Cost:** no record of *which* person made a change.
+**Revisit if:** a second user appears.
+
+### Vite rather than Next.js
+Every screen sits behind a login, so server rendering and SEO bring nothing. Static files are also the simplest thing to deploy independently.
+**Cost:** a slightly slower first load.
+
+### Not used: cache, message queue, microservices, search engine
+10,000 employees and one user do not need them. Each would add something to run and explain without improving an answer the user gets.
