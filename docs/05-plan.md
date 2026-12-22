@@ -15,7 +15,9 @@ Each step leaves something working and ends in one or more small commits. Tests 
 | 9 | Insights: API, then screens | Five questions answered |
 | 10 | CSV export | Data can leave the system |
 | 11 | Measure performance and fix what misses target | Real numbers in the performance document |
-| 12 | Deploy both apps, README, demo video | Ready to submit |
+| 12 | README, demo video, final check of the live site | Ready to submit |
+
+Deployment was set up straight after step 3, ahead of the features, so every later step reaches the live site. Step 12 keeps the README, demo video and final check.
 
 If time runs short, cut from the end of step 10 backwards. Steps 11 and 12 stay.
 
@@ -46,4 +48,3 @@ AI drafts plans, code and tests; a person decides scope and reviews each commit.
 | Decision | Current assumption |
 |---|---|
 | CSV import in v1 | Left out |
-| Hosting | Static host for the frontend; container host and managed PostgreSQL for the backend. Providers to be chosen after checking current free-tier limits |

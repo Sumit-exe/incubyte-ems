@@ -40,5 +40,10 @@ An open salary application would be wrong even as a demo, while roles serve nobo
 Every screen sits behind a login, so server rendering and SEO bring nothing. Static files are also the simplest thing to deploy independently.
 **Cost:** a slightly slower first load.
 
+### Render and Neon rather than one provider
+Render runs both apps from a config file in each folder. Its free PostgreSQL expires 30 days after creation, which could end the demo during review, so the database is on Neon.
+**Cost:** two accounts, and a free API that sleeps when idle and is slow to wake (see [deployment](07-deployment.md)).
+**Revisit if:** the wait hurts the review; a paid instance removes it without code changes.
+
 ### Not used: cache, message queue, microservices, search engine
 10,000 employees and one user do not need them. Each would add something to run and explain without improving an answer the user gets.
