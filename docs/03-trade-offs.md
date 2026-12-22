@@ -45,5 +45,10 @@ Render runs both apps from a config file in each folder. Its free PostgreSQL exp
 **Cost:** two accounts, and a free API that sleeps when idle and is slow to wake (see [deployment](07-deployment.md)).
 **Revisit if:** the wait hurts the review; a paid instance removes it without code changes.
 
+### Managed PostgreSQL rather than PostgreSQL in the API's container
+Render does not run docker-compose, so the database would have to share the API's container. Free services lose local files on every restart and deploy, which would erase salary changes.
+**Cost:** queries cross the network, and the first one after a quiet spell waits for Neon to wake.
+**Revisit if:** we move to a server with a persistent disk, where docker-compose would work.
+
 ### Not used: cache, message queue, microservices, search engine
 10,000 employees and one user do not need them. Each would add something to run and explain without improving an answer the user gets.

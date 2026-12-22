@@ -8,6 +8,11 @@ spring:
     url: ${SPRING_DATASOURCE_URL}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+    hikari:
+      # Close idle connections so a serverless database can sleep while the API stays up.
+      minimum-idle: 0
+      idle-timeout: 60000
+      maximum-pool-size: 5
   jpa:
     open-in-view: false
     hibernate:
