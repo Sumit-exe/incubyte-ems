@@ -66,13 +66,13 @@ erDiagram
         bigint id PK
         bigint employee_id FK
         numeric annual_amount
-        char currency FK
+        varchar currency FK
         date effective_date
         varchar reason
         timestamptz created_at
     }
     EXCHANGE_RATE {
-        char currency PK
+        varchar currency PK
         numeric rate_to_usd
         date as_of
     }
@@ -83,6 +83,8 @@ erDiagram
 - A raise is a new record.
 - A scheduled raise is a new record with a future date.
 - A typo is fixed by a new record on the same date with reason `CORRECTION`, leaving the mistake visible.
+
+Only a correction may share a date with an existing entry. A second raise on the same date is rejected, because it would silently replace the first.
 
 Money is `NUMERIC` in the database and `BigDecimal` in Java, never floating point. "Today" comes from an injected `Clock`, so date rules can be tested.
 
