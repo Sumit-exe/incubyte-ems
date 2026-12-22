@@ -1,5 +1,4 @@
 # Builds and serves the static frontend. Values come from frontend/.env.
-# Needs the Dockerfile that arrives with the frontend scaffold.
 name: ems-frontend
 
 services:
