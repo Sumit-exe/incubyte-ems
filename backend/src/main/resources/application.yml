@@ -26,3 +26,12 @@ app:
     hr-password: ${APP_HR_PASSWORD}
   seed:
     enabled: ${APP_SEED_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      base-path: /api # serves /api/health
+  endpoint:
+    health:
+      probes:
+        enabled: true # /api/health/liveness does not touch the database

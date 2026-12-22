@@ -8,7 +8,7 @@ spring:
     password: ""
 app:
   cors:
-    allowed-origins: http://localhost:5173
+    allowed-origins: http://localhost:5180
   security:
     jwt-secret: test-only-secret-test-only-secret
     hr-username: test-hr
