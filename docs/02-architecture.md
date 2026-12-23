@@ -35,10 +35,9 @@ Packages follow features, not technical layers, so one feature can be read in on
 com.acme.ems
 ├── employee    directory, record, CSV export
 ├── salary      history, "current salary" rule
-├── insights    aggregates and attention lists
-├── currency    exchange rates
-├── auth        login, token checks
-├── seed        deterministic data generator
+├── insights    dashboard figures; attention lists to come
+├── reference   countries, currencies, departments, levels
+├── account     registration, approval, login, token checks
 └── common      error format, clock
 ```
 
@@ -69,7 +68,16 @@ erDiagram
         varchar currency FK
         date effective_date
         varchar reason
+        varchar created_by
         timestamptz created_at
+    }
+    USER_ACCOUNT {
+        bigint id PK
+        varchar username UK
+        varchar full_name
+        varchar password_hash
+        varchar role "ADMIN or USER"
+        varchar status "PENDING, ACTIVE or REVOKED"
     }
     EXCHANGE_RATE {
         varchar currency PK
@@ -90,21 +98,22 @@ Money is `NUMERIC` in the database and `BigDecimal` in Java, never floating poin
 
 ## API
 
-All paths start with `/api`. Everything except login requires a token.
+All paths start with `/api`. Everything except health, registration and login requires a token. Rows marked *planned* do not exist yet.
 
 | Method and path | Purpose |
 |---|---|
-| `POST /auth/login` | Exchange credentials for a short-lived token |
+| `POST /auth/register` | Ask for an account |
+| `POST /auth/login` | Exchange credentials for a token, if approved |
+| `GET /users` · `PUT /users/{id}/access` | List accounts, give or remove access; HR Manager only |
 | `GET /employees` | Search, filter, sort, page |
 | `POST /employees` | Add an employee with a starting salary |
 | `GET /employees/{id}` · `PUT /employees/{id}` | Read or edit a record, including marking a leaver |
 | `GET /employees/{id}/salaries` · `POST /employees/{id}/salaries` | Read history or add a change |
-| `GET /employees/export` | CSV using the directory's filters |
-| `GET /insights/summary` | Payroll total, headcount, rate date |
-| `GET /insights/breakdown?by=country\|department\|level` | Total, median, minimum, maximum |
-| `GET /insights/roles` | Local-currency pay by country, title and level |
-| `GET /insights/outliers` | People more than 20% from their peer median |
-| `GET /insights/stale` | People with no change in 18 months |
+| `GET /employees/export` | *Planned.* CSV using the directory's filters |
+| `GET /insights/summary` | Payroll, median, headcount, by country and department, latest changes |
+| `GET /insights/roles` | *Planned.* Local-currency pay by country, title and level |
+| `GET /insights/outliers` | *Planned.* People more than 20% from their peer median |
+| `GET /insights/stale` | *Planned.* People with no change in 18 months |
 | `GET /reference` | Values for filters and forms |
 
 Errors use the standard `application/problem+json` format, with field-level messages for validation failures.
@@ -131,9 +140,13 @@ sequenceDiagram
 
 ## Security
 
-- One HR Manager account, configured through environment variables. The password is hashed at startup.
+- Registering creates a waiting account. Only the HR Manager can approve it.
+- The HR Manager's own account comes from environment variables at startup, and cannot be locked out from the screen.
+- Passwords are stored as BCrypt hashes. A failed login does not reveal whether the account exists.
+- The account is looked up on every request, so removing access works at once, even for a token already issued.
+- **Not covered:** login attempts are not limited. A public deployment with real data would need that first.
 - `.env` files are ignored by git; only `.env.example` is committed.
 - CORS allows only the configured frontend origin.
 - Salary amounts are never written to logs.
-- CSV cells starting with `=`, `+`, `-` or `@` are escaped so Excel does not run them as formulas.
-- All seeded people are synthetic.
+- Planned with CSV export: cells starting with `=`, `+`, `-` or `@` are escaped so Excel does not run them as formulas.
+- All seeded people (planned) are synthetic.

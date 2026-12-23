@@ -32,6 +32,10 @@ The site should now say "Connected".
 
 **5. Keep the API awake.** In an uptime monitor such as UptimeRobot, request `https://<api-address>/api/health/liveness` every 10 minutes. Use this address and not `/api/health`, which queries the database: the API closes idle connections after about a minute, so Neon can sleep while the API stays up. One always-on service fits Render's 750 free hours a month; two do not.
 
+## Signing in
+
+The HR Manager signs in with `APP_HR_USERNAME` and `APP_HR_PASSWORD` from the API's Environment page in Render. Changing the password there changes the login at the next start.
+
 ## Later changes
 
 - **New setting:** Render ignores new `sync: false` variables on an existing Blueprint. Add them in the service's Environment page too.

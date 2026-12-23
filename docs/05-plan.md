@@ -2,22 +2,22 @@
 
 Each step leaves something working and ends in one or more small commits. Tests are committed with the behaviour they cover.
 
-| # | Step | Working result |
+| # | Step | Status |
 |---|---|---|
-| 1 | Planning documents and folder setup | Reviewable plan |
-| 2 | Backend scaffold, database schema, health check | API starts and connects to PostgreSQL |
-| 3 | Salary rules: current pay, future dates, corrections | Core logic, fully unit-tested |
-| 4 | Seed script | 10,000 employees with history |
-| 5 | Login | API closed to anonymous requests |
-| 6 | Employee and salary endpoints | Directory and history over HTTP |
-| 7 | Frontend scaffold, login, directory | User can find anyone |
-| 8 | Employee page, add, edit, record a raise | Spreadsheet upkeep replaced |
-| 9 | Insights: API, then screens | Five questions answered |
-| 10 | CSV export | Data can leave the system |
-| 11 | Measure performance and fix what misses target | Real numbers in the performance document |
-| 12 | README, demo video, final check of the live site | Ready to submit |
+| 1 | Planning documents and folder setup | Done |
+| 2 | Backend scaffold, database schema, health check | Done |
+| 3 | Salary rules: current pay, future dates, corrections | Done |
+| 4 | Deployment | Done |
+| 5 | Registration, approval and login | Done |
+| 6 | Employees and salary changes: API and screens | Done |
+| 7 | Landing page and dashboard | Done |
+| 8 | Seed script: 10,000 employees with history | Next |
+| 9 | Insights: pay by role, outliers, long-unchanged salaries | |
+| 10 | CSV export | |
+| 11 | Measure performance and fix what misses target | |
+| 12 | README, demo video, final check of the live site | |
 
-Deployment was set up straight after step 3, ahead of the features, so every later step reaches the live site. Step 12 keeps the README, demo video and final check.
+Deployment came before the features, so every step reaches the live site. The seed script moved after the screens, so the basic flows could be seen working first.
 
 If time runs short, cut from the end of step 10 backwards. Steps 11 and 12 stay.
 

@@ -6,7 +6,7 @@
 
 ACME's HR Manager tracks pay for 10,000 employees across several countries in Excel. Replace those spreadsheets with one web application where they can keep salaries correct and answer questions about how the organization pays people.
 
-**User:** one persona, the HR Manager. Not employees, line managers or payroll staff.
+**User:** the HR Manager, plus any HR colleagues they let in. Not employees, line managers or payroll staff.
 
 ## Questions the product must answer
 
@@ -20,7 +20,7 @@ ACME's HR Manager tracks pay for 10,000 employees across several countries in Ex
 
 | Feature | Done when |
 |---|---|
-| **Sign in** | Salary data is unreachable without the HR Manager's login. |
+| **Accounts** | Anyone can register, but salary data is unreachable until the HR Manager approves them. The HR Manager can remove access at any time. |
 | **Employee directory** | The user can search by name, email or employee code; filter by country, department, level and status; sort; and page through all 10,000. |
 | **Employee record** | The user can add and edit an employee, or mark them as having left. Nobody is hard-deleted. |
 | **Salary history** | A change adds a dated entry with a reason. Past entries are never overwritten, and future-dated changes take effect on their date. |
@@ -43,7 +43,7 @@ ACME's HR Manager tracks pay for 10,000 employees across several countries in Ex
 | Bonus, equity, benefits | Base pay answers the five questions; the rest needs its own valuation rules. |
 | Excel/CSV import | Real migration needs it, but mapping and error correction is a feature in itself. The seed script stands in. **First item after v1.** |
 | Gender and other pay-equity analysis | Valuable, but holding protected data needs a legal basis per country and tighter access. |
-| Multiple roles, approval workflows | There is one persona; nobody exists to approve. |
+| Finer roles, approval of salary changes | Everyone with access does the same HR work. Each salary change records who made it. |
 | Live exchange rates | Totals would move daily with no pay change, and an outside service could break the page. |
 
 ## Success

@@ -28,13 +28,17 @@ The database returns a handful of rows instead of sending 10,000 to the applicat
 
 ### Bearer token rather than a session cookie
 The two apps deploy to different domains, where browsers increasingly block cross-site cookies.
-**Cost:** JavaScript can read the token. It is short-lived and held in memory, so a page refresh requires signing in again.
+**Cost:** JavaScript can read the token. It lasts 8 hours and lives in `sessionStorage`, so it survives a refresh and is gone when the tab closes.
 **Revisit if:** both apps share a parent domain; then an HTTP-only cookie is better.
 
-### Single login rather than no login or full user management
-An open salary application would be wrong even as a demo, while roles serve nobody in a one-persona product.
-**Cost:** no record of *which* person made a change.
-**Revisit if:** a second user appears.
+### Open registration with approval
+People can ask for an account themselves, and nothing is visible until the HR Manager approves them. The alternatives were one shared login, which hides who changed what, and open sign-up, which would expose every salary to anyone who found the site.
+**Cost:** a reviewer needs the HR Manager's login or an approval before seeing anything. The HR Manager is not notified by email; a count appears in the menu.
+**Revisit if:** the company has single sign-on.
+
+### Marking people as left rather than deleting them
+Payroll history has to survive someone leaving, and a delete button invites accidents. A last day can be cleared again.
+**Cost:** a person added by mistake stays in the directory as having left.
 
 ### Vite rather than Next.js
 Every screen sits behind a login, so server rendering and SEO bring nothing. Static files are also the simplest thing to deploy independently.
