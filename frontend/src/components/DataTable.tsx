@@ -35,7 +35,7 @@ export function DataTable<T>({ label, columns, rows, rowKey, card, empty, sort, 
 
   if (rows.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed bg-background px-6 py-14 text-center text-sm text-muted-foreground">
+      <p className="rounded-xl border border-dashed bg-card px-6 py-14 text-center text-sm text-muted-foreground">
         {empty}
       </p>
     )
@@ -45,7 +45,7 @@ export function DataTable<T>({ label, columns, rows, rowKey, card, empty, sort, 
     return (
       <ul aria-label={label} aria-busy={updating} className={cn('grid grid-cols-1 gap-3', fade)}>
         {rows.map((row) => (
-          <li key={rowKey(row)} className="rounded-xl border bg-background p-4 text-sm shadow-xs">
+          <li key={rowKey(row)} className="rounded-xl border bg-card p-4 text-sm shadow-xs">
             {card(row)}
           </li>
         ))}
@@ -54,7 +54,7 @@ export function DataTable<T>({ label, columns, rows, rowKey, card, empty, sort, 
   }
 
   return (
-    <div className={cn('overflow-hidden rounded-xl border bg-background shadow-xs', fade)} aria-busy={updating}>
+    <div className={cn('overflow-hidden rounded-xl border bg-card shadow-xs', fade)} aria-busy={updating}>
       <Table aria-label={label}>
         <TableHeader className="bg-muted/60">
           <TableRow className="hover:bg-transparent">

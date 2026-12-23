@@ -104,7 +104,7 @@ export function EmployeePage() {
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl border bg-background p-4 shadow-xs md:p-6 lg:grid-cols-[1fr_1fr_1.7fr_1.4fr]">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl border bg-card p-4 shadow-xs md:p-6 lg:grid-cols-[1fr_1fr_1.7fr_1.4fr]">
         <Detail label="Yearly salary today">
           {person.annualAmount !== null && person.currency
             ? money(person.annualAmount, person.currency)

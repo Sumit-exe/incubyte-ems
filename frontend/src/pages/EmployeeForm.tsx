@@ -52,7 +52,7 @@ function EmployeeForm({ employee }: { employee?: Employee }) {
       {!employee && (
         <p className="mt-1 text-muted-foreground">Creates their record and the first entry in their salary history.</p>
       )}
-      <form className="mt-6 grid gap-8 rounded-xl border bg-background p-4 shadow-xs sm:p-6" {...formProps}>
+      <form className="mt-6 grid gap-8 rounded-xl border bg-card p-4 shadow-xs sm:p-6" {...formProps}>
         <Section title="Person">
           <TextField label="Full name" name="fullName" defaultValue={employee?.fullName} errors={errors} />
           <TextField label="Employee code" name="employeeCode" defaultValue={employee?.employeeCode} errors={errors} />

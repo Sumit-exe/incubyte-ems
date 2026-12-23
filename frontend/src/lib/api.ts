@@ -20,7 +20,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+async function send(path: string, method = 'GET', body?: unknown): Promise<Response> {
   const token = loadSession()?.token
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = `Bearer ${token}`
@@ -36,7 +36,7 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
   } catch {
     throw new ApiError(0, 'The server cannot be reached. Try again in a moment.')
   }
-  if (response.ok) return (await response.json()) as T
+  if (response.ok) return response
 
   const sessionEnded = response.status === 401 && token !== undefined
   if (sessionEnded) window.dispatchEvent(new Event(SESSION_ENDED))
@@ -47,6 +47,10 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
     problem.errors,
     sessionEnded,
   )
+}
+
+async function request<T>(path: string, method?: string, body?: unknown): Promise<T> {
+  return (await (await send(path, method, body)).json()) as T
 }
 
 export type FormValues = Record<string, string | null>
@@ -63,6 +67,8 @@ export const api = {
   summary: () => request<Summary>('/insights/summary'),
 
   employees: (query: URLSearchParams) => request<Page<Employee>>(`/employees?${query}`),
+  /** Everyone who matches the filters, as a CSV file. */
+  exportEmployees: async (query: URLSearchParams) => (await send(`/employees/export?${query}`)).blob(),
   employee: (id: string) => request<Employee>(`/employees/${id}`),
   hire: (values: FormValues) => request<Employee>('/employees', 'POST', values),
   updateEmployee: (id: string, values: FormValues) => request<Employee>(`/employees/${id}`, 'PUT', values),

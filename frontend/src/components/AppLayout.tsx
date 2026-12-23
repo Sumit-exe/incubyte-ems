@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Footer } from '@/components/Footer'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuLink, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
@@ -51,6 +52,7 @@ export function AppLayout() {
               </nav>
               <div className="ml-auto flex min-w-0 items-center gap-3 text-sm">
                 <span className="truncate text-muted-foreground">{user.fullName}</span>
+                <ThemeToggle />
                 <Button variant="outline" size="sm" onClick={askToSignOut}>
                   Sign out
                 </Button>
@@ -108,6 +110,7 @@ function PhoneMenu({
   return (
     <div className="ml-auto flex items-center gap-2">
       <Waiting count={waiting} />
+      <ThemeToggle />
       <Menu>
         <MenuTrigger render={<Button variant="outline" size="icon" aria-label="Menu" />}>
           <MenuIcon aria-hidden />
