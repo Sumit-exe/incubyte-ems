@@ -358,6 +358,7 @@ test('on a phone filters open in a dialog, and can be removed one by one', async
 
 test('the footer links to the project', () => {
   open('/')
+  expect(screen.getByRole('link', { name: 'LinkedIn' }).getAttribute('href')).toContain('linkedin.com/in/')
   expect(screen.getByRole('link', { name: 'GitHub project' }).getAttribute('href')).toContain('github.com')
   expect(screen.getByRole('link', { name: 'Documentation and setup' }).getAttribute('href')).toContain('#readme')
 })

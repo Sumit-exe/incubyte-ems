@@ -88,4 +88,4 @@ cd frontend && npm test
 
 ## Author
 
-Sumit Sharma
+Sumit Sharma · [LinkedIn](https://www.linkedin.com/in/sumitsharma2710/)
