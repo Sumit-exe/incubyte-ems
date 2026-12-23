@@ -21,13 +21,17 @@ class InsightsServiceImpl implements InsightsService {
         this.clock = clock;
     }
 
-    /** The three queries do not depend on each other, so they run at the same time. */
+    /** The queries do not depend on each other, so they run at the same time. */
     @Override
     public Mono<InsightsSummaryResponse> summary() {
+        LocalDate today = LocalDate.now(clock);
         return Mono.zip(
-                        insights.findPayFigures(LocalDate.now(clock)).collectList(),
+                        insights.findPayFigures(today).collectList(),
                         insights.findExchangeRateDate(),
-                        insights.findRecentChanges(RECENT_CHANGES).collectList())
-                .map(results -> InsightsSummaryResponse.from(results.getT1(), results.getT2(), results.getT3()));
+                        insights.findPayrollHistory(today).collectList(),
+                        insights.findYearActivity(today),
+                        insights.findRecentChanges(today, RECENT_CHANGES).collectList())
+                .map(results -> InsightsSummaryResponse.from(
+                        results.getT1(), results.getT2(), results.getT3(), results.getT4(), results.getT5()));
     }
 }

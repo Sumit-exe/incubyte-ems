@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @RestController
@@ -44,6 +45,20 @@ class EmployeeController {
             @RequestParam(defaultValue = "25") int size) {
         return employees.search(new EmployeeSearch(search, country, department, level, active,
                 EmployeeSort.fromRequest(sort), descending, page, size));
+    }
+
+    /** Takes the same filters and order as the search, but returns everyone who matches. */
+    @GetMapping(path = "/export", produces = "text/csv;charset=UTF-8")
+    Flux<String> export(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String country,
+            @RequestParam(required = false) String department,
+            @RequestParam(required = false) String level,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(defaultValue = "name") String sort,
+            @RequestParam(defaultValue = "false") boolean descending) {
+        return employees.export(EmployeeSearch.unpaged(search, country, department, level, active,
+                EmployeeSort.fromRequest(sort), descending));
     }
 
     @GetMapping("/{id}")

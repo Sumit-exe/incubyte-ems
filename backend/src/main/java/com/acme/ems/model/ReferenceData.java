@@ -24,6 +24,15 @@ public record ReferenceData(List<Country> countries, List<String> currencies,
                     "Marketing", "Operations", "Product", "Sales"),
             List.of("L1", "L2", "L3", "L4", "L5"));
 
+    /** The code itself when it is not one of ours. */
+    public String countryName(String code) {
+        return countries.stream()
+                .filter(country -> country.code().equals(code))
+                .map(Country::name)
+                .findFirst()
+                .orElse(code);
+    }
+
     public boolean hasCountry(String code) {
         return countries.stream().anyMatch(country -> country.code().equals(code));
     }

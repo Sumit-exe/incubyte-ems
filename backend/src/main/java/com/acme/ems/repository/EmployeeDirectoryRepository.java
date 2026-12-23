@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.util.List;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /** Reads employees, each together with their current salary in one query. */
@@ -75,13 +76,23 @@ public class EmployeeDirectoryRepository {
                 (items, total) -> new PageResponse<>(items, total, search.page(), search.size()));
     }
 
+    /** Everyone who matches, one by one, whatever page the search asks for. */
+    public Flux<EmployeeResponse> findAll(EmployeeSearch search, LocalDate today) {
+        EmployeeFilter filter = EmployeeFilter.of(search, today);
+        String sql = WITH_CURRENT_PAY.formatted("SELECT * FROM employee " + filter.whereClause()) + orderBy(search);
+        return database.sql(sql)
+                .bindValues(filter.params())
+                .bind("today", today)
+                .mapProperties(EmployeeResponse.class)
+                .all();
+    }
+
     private Mono<List<EmployeeResponse>> page(EmployeeSearch search, EmployeeFilter filter, LocalDate today) {
         String direction = search.descending() ? "DESC" : "ASC";
         String column = search.sort().column();
         String page = "SELECT * FROM employee %1$s ORDER BY %2$s %3$s, id %3$s LIMIT :size OFFSET :offset"
                 .formatted(filter.whereClause(), column, direction);
-        String sql = WITH_CURRENT_PAY.formatted(page)
-                + " ORDER BY e.%1$s %2$s, e.id %2$s".formatted(column, direction);
+        String sql = WITH_CURRENT_PAY.formatted(page) + orderBy(search);
         return database.sql(sql)
                 .bindValues(filter.params())
                 .bind("today", today)
@@ -90,6 +101,11 @@ public class EmployeeDirectoryRepository {
                 .mapProperties(EmployeeResponse.class)
                 .all()
                 .collectList();
+    }
+
+    private static String orderBy(EmployeeSearch search) {
+        return " ORDER BY e.%1$s %2$s, e.id %2$s"
+                .formatted(search.sort().column(), search.descending() ? "DESC" : "ASC");
     }
 
     private Mono<Long> count(EmployeeFilter filter) {
