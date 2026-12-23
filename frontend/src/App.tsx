@@ -1,29 +1,31 @@
-import { useApiStatus } from './useApiStatus'
+import { Navigate, Route, Routes } from 'react-router'
+import { AppLayout } from '@/components/AppLayout'
+import { useAuth } from '@/lib/auth'
+import { Access } from '@/pages/Access'
+import { Dashboard } from '@/pages/Dashboard'
+import { AddEmployee, EditEmployee } from '@/pages/EmployeeForm'
+import { EmployeePage } from '@/pages/EmployeePage'
+import { Employees } from '@/pages/Employees'
+import { Landing } from '@/pages/Landing'
+import { Login } from '@/pages/Login'
+import { Register } from '@/pages/Register'
 
 export function App() {
-  const { status, retry } = useApiStatus()
-
+  const { user } = useAuth()
   return (
-    <main className="grid min-h-screen place-items-center bg-slate-50 p-6 text-slate-900">
-      <div className="max-w-md text-center">
-        <h1 className="text-2xl font-semibold">ACME Salary Management</h1>
-        <div role="status" className="mt-4 text-slate-600">
-          {status === 'connecting' && (
-            <p>Connecting to the server. If it has been idle, this can take a few minutes.</p>
-          )}
-          {status === 'up' && <p>Connected. Employee and salary screens are on their way.</p>}
-          {status === 'unreachable' && <p>The server is not responding.</p>}
-        </div>
-        {status === 'unreachable' && (
-          <button
-            type="button"
-            onClick={retry}
-            className="mt-4 rounded-md bg-slate-900 px-4 py-2 text-white hover:bg-slate-700"
-          >
-            Try again
-          </button>
-        )}
-      </div>
-    </main>
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route element={<AppLayout />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/employees" element={<Employees />} />
+        <Route path="/employees/new" element={<AddEmployee />} />
+        <Route path="/employees/:id" element={<EmployeePage />} />
+        <Route path="/employees/:id/edit" element={<EditEmployee />} />
+        {user?.role === 'ADMIN' && <Route path="/access" element={<Access />} />}
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
