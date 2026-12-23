@@ -1,49 +1,45 @@
 # Performance
 
-The numbers below are **targets, not measurements**. Measured results will be added here once the software runs with seeded data.
+Measured with the full seed: 10,000 employees and 35,828 salary entries.
 
-## Expected size
+## Results
 
-| Data | Rows |
-|---|---|
-| Employees | 10,000 |
-| Salary records | about 30,000 (roughly 3 each) |
-| Concurrent users | 1 to a few |
+Time seen by the client, as 95th percentile. The production image ran on a developer laptop with 512 MB of memory and PostgreSQL 18 beside it, over an encrypted connection.
 
-This is small for PostgreSQL. The risk is not volume but careless access: loading every row, or running one query per employee.
+| Operation | Target | 1 user | 20 at once |
+|---|---|---|---|
+| Directory, first page | 200 ms | 17 ms | 93 ms |
+| Directory, search by name | 200 ms | 14 ms | 58 ms |
+| Directory, three filters | 200 ms | 15 ms | 56 ms |
+| Directory, last page | 200 ms | 19 ms | 126 ms |
+| Employee | 100 ms | 9 ms | 24 ms |
+| Salary history | 100 ms | 7 ms | 40 ms |
+| Dashboard | 500 ms | 52 ms | 264 ms |
+| Seeding from empty | 30 s | about 3 s | |
+| CSV export | 3 s | not built yet | |
 
-## Targets
+Each figure comes from one run of 100 requests for one user, or 300 for twenty. The live site is slower: free hosting has a fraction of the CPU, and queries cross a network.
 
-Server response time at the 95th percentile, with the full seed on a developer laptop.
+## Queries
 
-| Operation | Target |
-|---|---|
-| Directory page, any filter | 200 ms |
-| Employee with history | 100 ms |
-| Each insight | 500 ms |
-| CSV export, all employees | 3 s |
-| Seeding from empty | 30 s |
+Times are from `EXPLAIN ANALYZE`, inside the database.
 
-## Approach
+| Query | Before | After | Change |
+|---|---|---|---|
+| First page by name | 1.4 ms | 0.1 ms | Index in display order |
+| First page by hire date | 1.2 ms | 0.03 ms | Index in display order |
+| Count of search matches | 8.0 ms | 0.3 ms | Trigram index |
+| Dashboard totals | | 31 ms | One pass for overall, country and department |
 
-| Risk | Response |
-|---|---|
-| Sending 10,000 rows to the browser | Page on the server: 25 rows by default, 100 at most |
-| One salary query per listed employee | Fetch employees and current salaries in one query; a test asserts the query count |
-| Slow "current salary" lookup | Index on `salary_record (employee_id, effective_date DESC, id DESC)` |
-| Slow filters | Indexes on country and department, kept only if query plans use them |
-| Request on every keystroke | Wait 300 ms after typing stops |
-| Export filling memory | Stream rows to the response |
-| Slow seeding | JDBC batch inserts in one transaction |
+- **Pay is looked up only for the 25 people on the page**, after they have been chosen.
+- **Code and email are checked in one query**, using their unique indexes.
+- **Independent queries run at the same time**, such as a page and its total.
+- **Seeding** sends each table's rows as arrays in one statement.
+
+The trigram index takes about 5 MB and makes adding an employee slightly slower, which is a good trade when searches far outnumber hires.
 
 ## Accepted for now
 
-- **Contains-search scans the table.** `ILIKE '%term%'` cannot use an ordinary index, but scanning 10,000 rows should be well within target. A trigram index is the next step.
-- **Deep pages use `OFFSET`.** The last page skips under 10,000 rows, and users filter rather than page that far.
-- **Insights are computed on request.** They are always current, with no cache to invalidate.
-
-## How we will check
-
-1. Run `EXPLAIN ANALYZE` on the directory and insight queries with the full seed.
-2. Time each endpoint over repeated requests and record the 95th percentile here.
-3. Add an index or stored value only where a target is missed.
+- **One or two letters scan the table** (8 ms), because a trigram index needs three.
+- **Deep pages use `OFFSET`.** The last page sorts everyone, in about 10 ms.
+- **The dashboard is computed on request.** It is always current, with no cache to invalidate.

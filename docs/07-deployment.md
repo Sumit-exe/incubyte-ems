@@ -36,6 +36,8 @@ The site should now say "Connected".
 
 The HR Manager signs in with `APP_HR_USERNAME` and `APP_HR_PASSWORD` from the API's Environment page in Render. Changing the password there changes the login at the next start.
 
+Changing `APP_JWT_SECRET` signs everyone out. So did the move to the reactive API, because it no longer accepts tokens issued before it.
+
 ## Loading sample employees
 
 Set `APP_SEED_ON_START` to `true` in the API's Environment page and let it restart. It loads 10,000 synthetic employees if the employee table is empty, and skips otherwise. Set it back to `false` afterwards.
@@ -49,5 +51,5 @@ Set `APP_SEED_ON_START` to `true` in the API's Environment page and let it resta
 ## Limits of free hosting
 
 - The API sleeps after 15 minutes without traffic. The website explains the wait and keeps retrying for five minutes.
-- Startup was measured locally with 512 MB of memory and 0.1 CPU, Render's advertised free size. It took 124 seconds, and 87 after adding a class-data archive to the image. Render adds its own wake-up time. These are single runs, not averages.
+- Startup was measured locally with 512 MB of memory and 0.1 CPU, Render's advertised free size. It took 124 seconds at first, 87 after adding a class-data archive to the image, and 56 after the move to the reactive stack. Render adds its own wake-up time. These are single runs, not averages.
 - For a review or demo, open the site a few minutes early, or move the API to a paid instance that does not sleep.
