@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Footer } from '@/components/Footer'
+import { PageErrorBoundary } from '@/components/PageErrorBoundary'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -63,7 +64,9 @@ export function AppLayout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:py-8">
-        <Outlet />
+        <PageErrorBoundary path={location.pathname}>
+          <Outlet />
+        </PageErrorBoundary>
       </main>
       <Footer />
       <ConfirmDialog

@@ -507,3 +507,16 @@ test('the list of unchanged salaries says so when it is empty', async () => {
 
   expect(await screen.findByText('Everyone has had a salary change in the last 18 months.')).toBeTruthy()
 })
+
+test('a page that cannot be shown says so, and the rest still works', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {}) // React reports the crash as well
+  const totals = { employees: 2, payrollUsd: 110_000, medianUsd: 55_000 }
+  // What an API from before the payroll trend answers.
+  replies['GET /insights/summary'] = { body: { totals, ratesAsOf: '2026-01-01', byCountry: [], byDepartment: [], recentChanges: [] } }
+  open('/dashboard', admin)
+
+  expect(await screen.findByText('This page could not be shown')).toBeTruthy()
+  fireEvent.click(screen.getByRole('link', { name: 'Employees' }))
+  expect(await screen.findByText('Ben Hall')).toBeTruthy()
+  vi.restoreAllMocks()
+})
