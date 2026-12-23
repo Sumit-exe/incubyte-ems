@@ -18,7 +18,7 @@ export function Insights() {
   return (
     <div className="grid grid-cols-1 gap-5">
       <h1 className="text-2xl font-semibold">Insights</h1>
-      <nav aria-label="Insights" 
+      <nav
         aria-label="Insights"
         className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none] max-md:justify-between max-md:gap-0"
       >
