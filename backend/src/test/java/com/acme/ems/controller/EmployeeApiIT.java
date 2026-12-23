@@ -3,8 +3,14 @@ package com.acme.ems.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.acme.ems.support.ApiTest;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.IntStream;
+import org.dhatim.fastexcel.reader.CellType;
+import org.dhatim.fastexcel.reader.ReadableWorkbook;
+import org.dhatim.fastexcel.reader.Row;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -161,21 +167,38 @@ class EmployeeApiIT extends ApiTest {
     }
 
     @Test
-    void exportsEveryoneWhoMatchesAsCsv() {
+    void exportsEveryoneWhoMatchesToExcel() throws IOException {
         hire("E1", "Asha Rao", "IN", "Engineering");
         hire("E2", "José, Ben", "GB", "Sales");
         int left = hire("E3", "=Cara", "IN", "Sales");
         update(left, "=Cara", "\"2024-06-30\"");
 
-        ResponseSpec response = get(token, "/api/employees/export?department=Sales&descending=true");
+        byte[] file = get(token, "/api/employees/export?department=Sales&descending=true")
+                .expectStatus().isOk()
+                .expectHeader().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .expectBody().returnResult().getResponseBody();
 
-        response.expectStatus().isOk().expectHeader().contentType("text/csv;charset=UTF-8");
-        assertThat(bodyOf(response).split("\r\n")).containsExactly(
-                "\uFEFFEmployee code,Full name,Email,Country,Department,Job title,Level,"
-                        + "Hire date,Last day,Yearly salary,Currency",
-                "E2,\"José, Ben\",E2@acme.example,United Kingdom,Sales,Analyst,L2,2023-01-10,,50000.00,USD",
-                "X%1$d,'=Cara,x%1$d@acme.example,India,Sales,Analyst,L2,2023-01-10,2024-06-30,50000.00,USD"
-                        .formatted(left));
+        try (ReadableWorkbook workbook = new ReadableWorkbook(new ByteArrayInputStream(file))) {
+            List<Row> rows = workbook.getFirstSheet().read();
+            assertThat(rows).extracting(row -> row.getCellText(1)).containsExactly("Full name", "José, Ben", "=Cara");
+            Row ben = rows.get(1);
+            assertThat(ben.getCellText(3)).isEqualTo("United Kingdom");
+            assertThat(ben.getCellAsDate(7)).contains(LocalDateTime.of(2023, 1, 10, 0, 0));
+            assertThat(ben.getCellAsDate(8)).isEmpty();
+            assertThat(ben.getCellAsNumber(9)).hasValueSatisfying(pay -> assertThat(pay).isEqualByComparingTo("50000"));
+            Row cara = rows.get(2);
+            assertThat(cara.getCell(1).getType()).isEqualTo(CellType.STRING); // not run as a formula
+            assertThat(cara.getCellAsDate(8)).contains(LocalDateTime.of(2024, 6, 30, 0, 0));
+        }
+    }
+
+    @Test
+    void anExportWithoutMatchesHasOnlyTheHeader() throws IOException {
+        byte[] file = get(token, "/api/employees/export").expectBody().returnResult().getResponseBody();
+
+        try (ReadableWorkbook workbook = new ReadableWorkbook(new ByteArrayInputStream(file))) {
+            assertThat(workbook.getFirstSheet().read()).filteredOn(row -> !row.getCellText(0).isEmpty()).hasSize(1);
+        }
     }
 
     @Test

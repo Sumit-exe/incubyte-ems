@@ -7,8 +7,12 @@ import com.acme.ems.dto.response.RolePayResponse;
 import com.acme.ems.dto.response.UnchangedPayResponse;
 import com.acme.ems.enums.PeerPosition;
 import com.acme.ems.model.AttentionSearch;
+import com.acme.ems.model.PayrollPoint;
 import com.acme.ems.service.InsightsService;
+import java.time.LocalDate;
 import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -28,6 +32,13 @@ class InsightsController {
     @GetMapping("/summary")
     Mono<InsightsSummaryResponse> summary() {
         return insights.summary();
+    }
+
+    @GetMapping("/payroll")
+    Mono<List<PayrollPoint>> payroll(
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+        return insights.payroll(from, to);
     }
 
     @GetMapping("/roles")

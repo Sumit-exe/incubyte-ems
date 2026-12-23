@@ -70,6 +70,24 @@ class InsightsIT extends ApiTest {
     }
 
     @Test
+    void showsPayrollForAChosenPeriod() {
+        long a = employee("A", "US", "Sales", "NULL");
+        salary(a, 100_000, "USD", "2023-01-01");
+        salary(a, 120_000, "USD", "2024-03-10");
+        String token = adminToken();
+
+        String payroll = bodyOf(get(token, "/api/insights/payroll?from=2024-01-15&to=2025-01-15").expectStatus().isOk());
+
+        assertThat(JsonPath.<List<String>>read(payroll, "$[*].date"))
+                .hasSize(13).startsWith("2024-01-15", "2024-02-15").endsWith("2025-01-15");
+        assertThat(number(payroll, "$[1].payrollUsd")).isEqualTo(100_000);
+        assertThat(number(payroll, "$[2].payrollUsd")).isEqualTo(120_000);
+        get(token, "/api/insights/payroll?from=2024-01-15&to=2999-01-15").expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.errors.to").exists();
+        get(token, "/api/insights/payroll?from=yesterday").expectStatus().isBadRequest();
+    }
+
+    @Test
     void worksBeforeAnyoneHasBeenAdded() {
         get(adminToken(), "/api/insights/summary").expectStatus().isOk().expectBody()
                 .jsonPath("$.totals.employees").isEqualTo(0)

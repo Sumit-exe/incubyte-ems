@@ -43,6 +43,18 @@ class AccountServiceImpl implements AccountService {
     }
 
     @Override
+    public Mono<AccountResponse> get(String username) {
+        return accounts.findByUsername(username)
+                .switchIfEmpty(Mono.error(NotFoundException::account))
+                .map(AccountResponse::from);
+    }
+
+    @Override
+    public Mono<AccountResponse> rename(String username, String fullName) {
+        return accounts.rename(username, fullName.strip()).then(Mono.defer(() -> get(username)));
+    }
+
+    @Override
     public Mono<Void> ensureAdmin(String username, String password) {
         return accounts.findByUsername(UserAccount.normalize(username))
                 .switchIfEmpty(Mono.defer(() -> createAdmin(username, password)))

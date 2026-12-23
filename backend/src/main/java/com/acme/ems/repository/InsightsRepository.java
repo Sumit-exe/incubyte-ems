@@ -5,6 +5,7 @@ import com.acme.ems.model.PayFigures;
 import com.acme.ems.model.PayrollPoint;
 import com.acme.ems.model.YearActivity;
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
@@ -58,8 +59,7 @@ public class InsightsRepository {
                 JOIN employee e ON e.id = s.employee_id
                 JOIN exchange_rate r ON r.currency = s.currency
             ), days AS (
-                SELECT array_agg((:today::date - make_interval(months => ago))::date ORDER BY ago DESC) AS list
-                FROM generate_series(0, 12) AS ago
+                SELECT :days::date[] AS list
             ), change AS (
                 SELECT width_bucket(on_date - 1, days.list) + 1 AS position, -- the first day that includes it
                        sum(people) AS people, sum(usd) AS usd
@@ -110,9 +110,12 @@ public class InsightsRepository {
         return database.sql(PAY_FIGURES).bind("today", today).mapProperties(PayFigures.class).all();
     }
 
-    /** Oldest first: the same day in each of the last twelve months, then today. */
-    public Flux<PayrollPoint> findPayrollHistory(LocalDate today) {
-        return database.sql(PAYROLL_HISTORY).bind("today", today).mapProperties(PayrollPoint.class).all();
+    /** @param days oldest first */
+    public Flux<PayrollPoint> findPayrollHistory(List<LocalDate> days) {
+        return database.sql(PAYROLL_HISTORY)
+                .bind("days", days.toArray(LocalDate[]::new))
+                .mapProperties(PayrollPoint.class)
+                .all();
     }
 
     public Mono<YearActivity> findYearActivity(LocalDate today) {

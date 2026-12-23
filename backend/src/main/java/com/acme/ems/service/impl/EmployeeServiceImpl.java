@@ -2,7 +2,6 @@ package com.acme.ems.service.impl;
 
 import com.acme.ems.dto.request.HireEmployeeRequest;
 import com.acme.ems.dto.request.UpdateEmployeeRequest;
-import com.acme.ems.dto.response.EmployeeCsv;
 import com.acme.ems.dto.response.EmployeeResponse;
 import com.acme.ems.dto.response.PageResponse;
 import com.acme.ems.entity.Employee;
@@ -24,14 +23,11 @@ import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 @Service
 class EmployeeServiceImpl implements EmployeeService {
-
-    /** Sending each exported line on its own is slow; holding all of them would take memory. */
-    private static final int LINES_PER_WRITE = 500;
 
     private final EmployeeRepository employees;
     private final EmployeeDirectoryRepository directory;
@@ -57,12 +53,11 @@ class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    public Flux<String> export(EmployeeSearch search) {
+    public Mono<byte[]> export(EmployeeSearch search) {
         return directory.findAll(search, LocalDate.now(clock))
-                .map(EmployeeCsv::line)
-                .startWith(EmployeeCsv.HEADER)
-                .buffer(LINES_PER_WRITE)
-                .map(lines -> String.join("", lines));
+                .collectList()
+                .publishOn(Schedulers.boundedElastic()) // writing the file would hold up other requests
+                .map(EmployeeWorkbook::write);
     }
 
     @Override

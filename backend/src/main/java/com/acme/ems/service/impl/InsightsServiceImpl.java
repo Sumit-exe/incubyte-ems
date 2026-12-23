@@ -7,6 +7,8 @@ import com.acme.ems.dto.response.RolePayResponse;
 import com.acme.ems.dto.response.UnchangedPayResponse;
 import com.acme.ems.enums.PeerPosition;
 import com.acme.ems.model.AttentionSearch;
+import com.acme.ems.model.PayrollPeriod;
+import com.acme.ems.model.PayrollPoint;
 import com.acme.ems.repository.InsightsRepository;
 import com.acme.ems.repository.PeerPayRepository;
 import com.acme.ems.service.InsightsService;
@@ -44,11 +46,17 @@ class InsightsServiceImpl implements InsightsService {
         return Mono.zip(
                         insights.findPayFigures(today).collectList(),
                         insights.findExchangeRateDate(),
-                        insights.findPayrollHistory(today).collectList(),
+                        insights.findPayrollHistory(PayrollPeriod.of(null, null, today).days()).collectList(),
                         insights.findYearActivity(today),
                         insights.findRecentChanges(today, RECENT_CHANGES).collectList())
                 .map(results -> InsightsSummaryResponse.from(
                         results.getT1(), results.getT2(), results.getT3(), results.getT4(), results.getT5()));
+    }
+
+    @Override
+    public Mono<List<PayrollPoint>> payroll(LocalDate from, LocalDate to) {
+        PayrollPeriod period = PayrollPeriod.of(from, to, LocalDate.now(clock));
+        return insights.findPayrollHistory(period.days()).collectList();
     }
 
     @Override
