@@ -17,10 +17,7 @@ ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -XX:+UseSerialGC -XX:TieredStopAt
 # .env.example supplies every required setting, for this step only.
 RUN --mount=type=bind,source=.env.example,target=/app/.env \
     java -XX:ArchiveClassesAtExit=ems.jsa -Dspring.context.exit=onRefresh \
-    -Dspring.flyway.enabled=false -Dspring.jpa.hibernate.ddl-auto=none \
-    -Dspring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect \
-    -Dspring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false \
-    -jar ems-backend.jar
+    -Dspring.flyway.enabled=false -jar ems-backend.jar
 RUN adduser -S ems
 USER ems
 CMD ["java", "-XX:SharedArchiveFile=ems.jsa", "-jar", "ems-backend.jar"]
