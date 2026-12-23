@@ -17,7 +17,8 @@ Each step leaves something working and ends in one or more small commits. Tests 
 | 11 | CSV export, payroll trend, dark mode, new landing page, keep-awake request | Done |
 | 12 | Insights: pay by role, outliers, long-unchanged salaries | Done |
 | 13 | [Measure](04-performance.md) what step 12 adds | Done |
-| 14 | Demo video, final check of the live site | |
+| 14 | Excel export, payroll for any period, profile page, simpler dashboard with explanations | Done |
+| 15 | Demo video, final check of the live site | |
 
 Deployment came before the features, so every step reaches the live site. The seed script moved after the screens, so the basic flows could be seen working first.
 

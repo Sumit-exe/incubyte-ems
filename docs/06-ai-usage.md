@@ -13,6 +13,7 @@ The project is built with Claude Code. This log records the prompts that shaped 
 | Website upgrade | "Make the UI responsive for mobile, upgrade the tables and pagination, add salary update, hike and hire, a footer and a README." | AI redesigned the screens on the existing API and checked them in a browser at phone, tablet and desktop sizes. |
 | Dashboard and export | "Add a keep-alive ping, a dark mode toggle and CSV export, and make the dashboard and landing page nicer with extra details." | AI added a 12-month trend, pay by level, and the export, and checked both colour modes in a browser. |
 | Insights | "Start insights" | AI built the three lists promised in the requirements, and compared the figures with a separate calculation over all 10,000 people. |
+| Clearer dashboard | "Export Excel, not CSV. Add a profile page and a date range. The country and department cards are hard to understand: simplify them and explain each figure on hover." | The cards now show one number, each group's share of payroll. AI moved the rest into a details table and added explanations that also open by tap and keyboard. |
 
 ## Changed along the way
 

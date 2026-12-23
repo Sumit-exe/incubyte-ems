@@ -149,8 +149,10 @@ All paths start with `/api`. Everything except health, registration and login re
 | `POST /employees` | Add an employee with a starting salary |
 | `GET /employees/{id}` · `PUT /employees/{id}` | Read or edit a record, including marking a leaver |
 | `GET /employees/{id}/salaries` · `POST /employees/{id}/salaries` | Read history or add a change |
-| `GET /employees/export` | CSV of everyone who matches the directory's filters |
+| `GET /employees/export` | Excel file of everyone who matches the directory's filters |
+| `GET /profile`, `PUT /profile` | The signed-in person's own account; only the name can be changed |
 | `GET /insights/summary` | Payroll, headcount, and median, lowest and highest pay by country, department and level; 12-month trend; latest changes |
+| `GET /insights/payroll` | Payroll on days between two dates, at most 10 years apart; the last 12 months by default |
 | `GET /insights/roles` | Lowest, median and highest pay for each title and level in one country, in local currency |
 | `GET /insights/outliers` | People more than 20% from their peer median, by page; filters for country, department and side |
 | `GET /insights/unchanged` | People with no change in 18 months, by page; filters for country and department |
@@ -190,5 +192,5 @@ sequenceDiagram
 - `.env` files are ignored by git; only `.env.example` is committed.
 - CORS allows only the configured frontend origin.
 - Salary amounts are never written to logs.
-- In the CSV export, text starting with `=`, `+`, `-` or `@` is escaped so Excel does not run it as a formula.
+- The Excel export stores names as text, so one that starts with `=` is never run as a formula.
 - All seeded people are synthetic.
