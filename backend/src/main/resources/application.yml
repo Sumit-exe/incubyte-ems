@@ -13,6 +13,8 @@ spring:
       minimum-idle: 0
       idle-timeout: 60000
       maximum-pool-size: 5
+      data-source-properties:
+        reWriteBatchedInserts: true # sends batches as multi-row inserts
   jpa:
     open-in-view: false
     hibernate:
@@ -30,7 +32,7 @@ app:
     hr-username: ${APP_HR_USERNAME}
     hr-password: ${APP_HR_PASSWORD}
   seed:
-    enabled: ${APP_SEED_ENABLED:false}
+    on-start: ${APP_SEED_ON_START:false}
 
 management:
   endpoints:

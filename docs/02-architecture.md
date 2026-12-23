@@ -37,6 +37,7 @@ com.acme.ems
 ├── salary      history, "current salary" rule
 ├── insights    dashboard figures; attention lists to come
 ├── reference   countries, currencies, departments, levels
+├── seed        generates and loads synthetic employees
 ├── account     registration, approval, login, token checks
 └── common      error format, clock
 ```
@@ -149,4 +150,4 @@ sequenceDiagram
 - CORS allows only the configured frontend origin.
 - Salary amounts are never written to logs.
 - Planned with CSV export: cells starting with `=`, `+`, `-` or `@` are escaped so Excel does not run them as formulas.
-- All seeded people (planned) are synthetic.
+- All seeded people are synthetic.

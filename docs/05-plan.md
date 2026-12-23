@@ -11,7 +11,7 @@ Each step leaves something working and ends in one or more small commits. Tests 
 | 5 | Registration, approval and login | Done |
 | 6 | Employees and salary changes: API and screens | Done |
 | 7 | Landing page and dashboard | Done |
-| 8 | Seed script: 10,000 employees with history | Next |
+| 8 | Seed script: 10,000 employees with history | Written, not yet run |
 | 9 | Insights: pay by role, outliers, long-unchanged salaries | |
 | 10 | CSV export | |
 | 11 | Measure performance and fix what misses target | |
@@ -37,7 +37,8 @@ If time runs short, cut from the end of step 10 backwards. Steps 11 and 12 stay.
 - A fixed random seed produces the same people every time.
 - Salaries follow country, title and level, so medians look believable.
 - A known number of outliers and long-unchanged salaries are planted, so the attention lists have something to find and tests can check the count.
-- Seeding runs only when the employee table is empty.
+- Seeding is off by default. `APP_SEED_ON_START=true` turns it on, and it still loads nothing unless the employee table is empty.
+- Everyone is loaded in one transaction, so a failure leaves nothing half-loaded.
 
 ## Use of AI
 

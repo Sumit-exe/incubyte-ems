@@ -13,3 +13,5 @@ app:
     jwt-secret: test-only-secret-test-only-secret
     hr-username: test-hr
     hr-password: test-only-password
+  seed:
+    on-start: false

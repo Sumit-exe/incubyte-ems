@@ -36,6 +36,10 @@ The site should now say "Connected".
 
 The HR Manager signs in with `APP_HR_USERNAME` and `APP_HR_PASSWORD` from the API's Environment page in Render. Changing the password there changes the login at the next start.
 
+## Loading sample employees
+
+Set `APP_SEED_ON_START` to `true` in the API's Environment page and let it restart. It loads 10,000 synthetic employees if the employee table is empty, and skips otherwise. Set it back to `false` afterwards.
+
 ## Later changes
 
 - **New setting:** Render ignores new `sync: false` variables on an existing Blueprint. Add them in the service's Environment page too.
