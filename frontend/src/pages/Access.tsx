@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { DataTable } from '@/components/DataTable'
 import type { Column } from '@/components/DataTable'
 import { PersonName } from '@/components/PersonName'
@@ -13,9 +15,36 @@ import type { User } from '@/lib/types'
 
 const STATUS: Record<User['status'], string> = { PENDING: 'Waiting', ACTIVE: 'Has access', REVOKED: 'No access' }
 
+type Action = 'Approve' | 'Decline' | 'Give access' | 'Remove access'
+
+/** What the HR Manager is asked before an action is carried out. */
+const QUESTIONS: Record<Action, { allowed: boolean; title: (name: string) => string; text: string }> = {
+  Approve: {
+    allowed: true,
+    title: (name) => `Approve ${name}?`,
+    text: 'They will be able to see and change every salary.',
+  },
+  Decline: {
+    allowed: false,
+    title: (name) => `Decline ${name}?`,
+    text: 'They will not be able to sign in. You can still give them access later.',
+  },
+  'Give access': {
+    allowed: true,
+    title: (name) => `Give ${name} access?`,
+    text: 'They will be able to see and change every salary.',
+  },
+  'Remove access': {
+    allowed: false,
+    title: (name) => `Remove access for ${name}?`,
+    text: 'They lose access immediately, even if they are signed in now. You can give it back later.',
+  },
+}
+
 /** Where the HR Manager decides who can see salaries. */
 export function Access() {
   const queryClient = useQueryClient()
+  const [asked, setAsked] = useState<{ user: User; action: Action } | null>(null)
   const users = useQuery({ queryKey: ['users'], queryFn: api.users })
   const change = useMutation({
     mutationFn: ({ id, allowed }: { id: number; allowed: boolean }) => api.setAccess(id, allowed),
@@ -29,15 +58,15 @@ export function Access() {
     (a, b) => Number(b.status === 'PENDING') - Number(a.status === 'PENDING'),
   )
 
-  const button = (user: User, allowed: boolean, label: string) => (
+  const button = (user: User, action: Action) => (
     <Button
       size="sm"
-      variant={allowed && user.status === 'PENDING' ? 'default' : 'outline'}
+      variant={action === 'Approve' ? 'default' : 'outline'}
       disabled={change.isPending}
-      aria-label={`${label} ${user.fullName}`}
-      onClick={() => change.mutate({ id: user.id, allowed })}
+      aria-label={`${action} ${user.fullName}`}
+      onClick={() => setAsked({ user, action })}
     >
-      {label}
+      {action}
     </Button>
   )
 
@@ -48,10 +77,10 @@ export function Access() {
     if (user.role === 'ADMIN') return <span className="text-muted-foreground">HR Manager</span>
     return (
       <div className="flex justify-end gap-2">
-        {user.status === 'PENDING' && button(user, false, 'Decline')}
-        {user.status === 'PENDING' && button(user, true, 'Approve')}
-        {user.status === 'ACTIVE' && button(user, false, 'Remove access')}
-        {user.status === 'REVOKED' && button(user, true, 'Give access')}
+        {user.status === 'PENDING' && button(user, 'Decline')}
+        {user.status === 'PENDING' && button(user, 'Approve')}
+        {user.status === 'ACTIVE' && button(user, 'Remove access')}
+        {user.status === 'REVOKED' && button(user, 'Give access')}
       </div>
     )
   }
@@ -91,6 +120,19 @@ export function Access() {
               </div>
             </div>
           )}
+        />
+      )}
+      {asked && (
+        <ConfirmDialog
+          open
+          title={QUESTIONS[asked.action].title(asked.user.fullName)}
+          text={QUESTIONS[asked.action].text}
+          action={asked.action}
+          onClose={() => setAsked(null)}
+          onConfirm={() => {
+            change.mutate({ id: asked.user.id, allowed: QUESTIONS[asked.action].allowed })
+            setAsked(null)
+          }}
         />
       )}
     </div>

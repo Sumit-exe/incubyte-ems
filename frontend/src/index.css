@@ -120,3 +120,38 @@
     @apply font-sans;
     }
 }
+
+/* Scrollbars in the app's own colour. Touch screens keep their thin ones, which hide by themselves. */
+@layer base {
+  :root {
+    --scrollbar: color-mix(in oklab, var(--primary) 45%, transparent);
+    --scrollbar-hover: color-mix(in oklab, var(--primary) 75%, transparent);
+  }
+
+  @media (hover: hover) {
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      border-radius: 999px;
+      background: var(--scrollbar) content-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--scrollbar-hover);
+    }
+
+    /* Firefox cannot do the above. */
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar) transparent;
+      }
+    }
+  }
+}

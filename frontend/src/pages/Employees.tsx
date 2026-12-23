@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { DataTable } from '@/components/DataTable'
 import type { Column } from '@/components/DataTable'
+import { FilterSelect } from '@/components/FilterSelect'
 import { LinkButton } from '@/components/LinkButton'
 import { Pagination } from '@/components/Pagination'
 import { PersonMenu } from '@/components/person/PersonMenu'
@@ -13,7 +14,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { saveFile } from '@/lib/download'
@@ -84,20 +85,14 @@ export function Employees() {
   }
 
   const select = (filter: Filter) => (
-    <NativeSelect
+    <FilterSelect
       key={filter.name}
-      aria-label={filter.label}
-      className="max-md:w-full"
+      label={filter.label}
+      all={`${filter.label}: all`}
+      options={filter.options}
       value={params.get(filter.name) ?? ''}
-      onChange={(event) => change({ [filter.name]: event.target.value })}
-    >
-      <NativeSelectOption value="">{filter.label}: all</NativeSelectOption>
-      {filter.options.map((option) => (
-        <NativeSelectOption key={option.value} value={option.value}>
-          {option.label}
-        </NativeSelectOption>
-      ))}
-    </NativeSelect>
+      onChange={(value) => change({ [filter.name]: value })}
+    />
   )
 
   const name = (person: Employee) => (
@@ -163,21 +158,16 @@ export function Employees() {
             total={total}
             onClear={clearFilters}
             sort={
-              <NativeSelect
+              <Select
                 aria-label="Sort"
                 className="w-full"
+                options={SORTS}
                 value={sort.by + (sort.descending ? '-desc' : '')}
-                onChange={(event) => {
-                  const [by, order] = event.target.value.split('-')
+                onChange={(value) => {
+                  const [by, order] = value.split('-')
                   sort.onChange(by, order === 'desc')
                 }}
-              >
-                {SORTS.map((option) => (
-                  <NativeSelectOption key={option.value} value={option.value}>
-                    {option.label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              />
             }
           >
             {filters.map(select)}

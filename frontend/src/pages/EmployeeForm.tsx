@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { SelectField, TextField } from '@/components/Field'
+import { DateField, SelectField, TextField } from '@/components/Field'
 import { Problem } from '@/components/Problem'
 import { LinkButton } from '@/components/LinkButton'
 import { Button } from '@/components/ui/button'
@@ -63,9 +63,7 @@ function EmployeeForm({ employee }: { employee?: Employee }) {
             placeholder="Choose…"
             options={countryOptions}
             defaultValue={employee?.countryCode}
-            onChange={(event) =>
-              setCurrency(countries.find((country) => country.code === event.target.value)?.currency ?? '')
-            }
+            onChange={(code) => setCurrency(countries.find((country) => country.code === code)?.currency ?? '')}
             errors={errors}
           />
         </Section>
@@ -88,22 +86,16 @@ function EmployeeForm({ employee }: { employee?: Employee }) {
             errors={errors}
           />
           {employee ? (
-            <TextField
+            <DateField
               label="Last day"
               name="terminationDate"
-              type="date"
+              clearable
               defaultValue={employee.terminationDate ?? ''}
               hint="Leave empty unless they are leaving."
               errors={errors}
             />
           ) : (
-            <TextField
-              label="Hire date"
-              name="hireDate"
-              type="date"
-              hint="Can be in the future."
-              errors={errors}
-            />
+            <DateField label="Hire date" name="hireDate" hint="Can be in the future." errors={errors} />
           )}
         </Section>
         {!employee && (
@@ -123,7 +115,7 @@ function EmployeeForm({ employee }: { employee?: Employee }) {
               placeholder="Choose…"
               options={toOptions(currencies)}
               value={currency}
-              onChange={(event) => setCurrency(event.target.value)}
+              onChange={setCurrency}
               errors={errors}
             />
           </Section>

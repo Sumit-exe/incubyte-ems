@@ -58,7 +58,7 @@ npm install
 npm run dev
 ```
 
-Sign in with `APP_HR_USERNAME` and `APP_HR_PASSWORD` from `backend/.env`.
+Choose **Sign in with the demo account** on the sign-in page. It works while `APP_HR_USERNAME` and `APP_HR_PASSWORD` in `backend/.env` are the ones from `.env.example`.
 
 **Sample data.** Set `APP_SEED_ON_START=true` in `backend/.env` before starting the API. It adds 10,000 synthetic employees with salary histories if there are none yet.
 

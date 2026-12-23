@@ -12,7 +12,7 @@ import { money, people, toOptions } from '@/lib/format'
 import type { Page, PayOutlier, UnchangedPay } from '@/lib/types'
 import { useAddressFilters } from '@/lib/useAddressFilters'
 import { useReference } from '@/lib/useReference'
-import { FilterSelect } from './FilterSelect'
+import { FilterSelect } from '@/components/FilterSelect'
 
 type Props<T> = {
   name: string

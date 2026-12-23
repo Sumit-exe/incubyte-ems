@@ -43,8 +43,13 @@ The two apps deploy to different domains, where browsers increasingly block cros
 
 ### Open registration with approval
 People can ask for an account themselves, and nothing is visible until the HR Manager approves them. The alternatives were one shared login, which hides who changed what, and open sign-up, which would expose every salary to anyone who found the site.
-**Cost:** a reviewer needs the HR Manager's login or an approval before seeing anything. The HR Manager is not notified by email; a count appears in the menu.
+**Cost:** the HR Manager is not notified by email; a count appears in the menu.
 **Revisit if:** the company has single sign-on.
+
+### A demo login on the sign-in page
+Reviewers can sign in as the HR Manager with one click, without waiting for an approval.
+**Cost:** anyone who finds the site can change its data. That is acceptable only because every person in it is made up.
+**Before real use:** remove the panel (`frontend/src/lib/demo.ts`) and change `APP_HR_PASSWORD`.
 
 ### Marking people as left rather than deleting them
 Payroll history has to survive someone leaving, and a delete button invites accidents. A last day can be cleared again.
