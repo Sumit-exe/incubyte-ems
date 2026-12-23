@@ -14,8 +14,8 @@ COPY --from=build /build/app ./
 # Tuned for a small instance: 512 MB of memory and a fraction of a CPU.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
 # Start once without a database to record loaded classes; later starts reuse the archive.
-RUN SPRING_DATASOURCE_URL=jdbc:postgresql://unused/unused POSTGRES_USER=unused POSTGRES_PASSWORD=unused \
-    APP_CORS_ALLOWED_ORIGINS=http://unused \
+# .env.example supplies every required setting, for this step only.
+RUN --mount=type=bind,source=.env.example,target=/app/.env \
     java -XX:ArchiveClassesAtExit=ems.jsa -Dspring.context.exit=onRefresh \
     -Dspring.flyway.enabled=false -Dspring.jpa.hibernate.ddl-auto=none \
     -Dspring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect \
