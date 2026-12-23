@@ -183,8 +183,30 @@ test('the HR Manager approves someone who is waiting', async () => {
   open('/access', admin)
 
   fireEvent.click(await screen.findByRole('button', { name: 'Approve Asha Rao' }))
+  expect(await screen.findByText('Approve Asha Rao?')).toBeTruthy()
+  expect(sent('PUT', '/users/2/access')).toBeUndefined()
+  click('Approve')
 
   await waitFor(() => expect(sent('PUT', '/users/2/access')?.body).toEqual({ allowed: true }))
+})
+
+test.each([
+  { status: 'ACTIVE', action: 'Remove access', allowed: false },
+  { status: 'REVOKED', action: 'Give access', allowed: true },
+  { status: 'PENDING', action: 'Decline', allowed: false },
+])('$action asks first, and cancelling changes nothing', async ({ status, action, allowed }) => {
+  replies['GET /users'] = { body: [admin, { ...asha, status }] }
+  replies['PUT /users/2/access'] = { body: asha }
+  open('/access', admin)
+
+  fireEvent.click(await screen.findByRole('button', { name: `${action} Asha Rao` }))
+  click('Cancel')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(sent('PUT', '/users/2/access')).toBeUndefined()
+
+  click(`${action} Asha Rao`)
+  click(action)
+  await waitFor(() => expect(sent('PUT', '/users/2/access')?.body).toEqual({ allowed }))
 })
 
 test('other users cannot open the access page', async () => {
@@ -424,6 +446,7 @@ test('a failed save is announced', async () => {
   replies['PUT /users/2/access'] = { status: 500, body: {} }
   open('/access', admin)
   fireEvent.click(await screen.findByRole('button', { name: 'Approve Asha Rao' }))
+  click('Approve')
 
   expect(await screen.findByText('Something went wrong. Try again in a moment.')).toBeTruthy()
 })
