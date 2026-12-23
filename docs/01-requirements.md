@@ -26,7 +26,7 @@ ACME's HR Manager tracks pay for 10,000 employees across several countries in Ex
 | **Salary history** | A change adds a dated entry with a reason. Past entries are never overwritten, and future-dated changes take effect on their date. |
 | **Pay insights** | The user sees total payroll, headcount, and median, minimum and maximum pay by country, department or level, plus typical pay for each role and level within a country. |
 | **Attention lists** | The user sees people more than 20% from their peer median, and people with no change in 18 months. Both link to the employee. |
-| **CSV export** | The filtered directory downloads as a file that opens in Excel. |
+| **Excel export** | The filtered directory downloads as an Excel file. |
 
 ## Rules
 

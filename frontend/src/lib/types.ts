@@ -44,7 +44,42 @@ export type Reference = {
   levels: string[]
 }
 
-export type PayGroup = { name: string; employees: number; payrollUsd: number; medianUsd: number }
+export type PayGroup = {
+  name: string
+  employees: number
+  payrollUsd: number
+  minUsd: number
+  medianUsd: number
+  maxUsd: number
+}
+
+/** Pay today for one job title and level in one country. */
+export type RolePay = {
+  jobTitle: string
+  level: string
+  employees: number
+  currency: string
+  minimum: number
+  median: number
+  maximum: number
+}
+
+type Listed = {
+  employeeId: number
+  employeeCode: string
+  fullName: string
+  countryCode: string
+  department: string
+  jobTitle: string
+  level: string
+  annualAmount: number
+  currency: string
+}
+
+/** Someone paid far from the people doing the same job. The median is in their own currency. */
+export type PayOutlier = Listed & { peerMedian: number; peers: number; differencePercent: number }
+
+export type UnchangedPay = Listed & { unchangedSince: string }
 
 export type PayrollPoint = { date: string; employees: number; payrollUsd: number }
 

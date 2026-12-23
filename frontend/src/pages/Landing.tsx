@@ -30,7 +30,7 @@ const FEATURES = [
   {
     icon: ChartNoAxesColumn,
     title: 'Payroll in one currency',
-    text: 'Total cost, median pay and a 12-month trend, broken down by country, department and level.',
+    text: 'Total cost, median pay and the trend over any period, broken down by country, department and level.',
   },
   {
     icon: ShieldCheck,
@@ -40,7 +40,7 @@ const FEATURES = [
   {
     icon: Download,
     title: 'Straight to a spreadsheet',
-    text: 'Export everyone who matches your filters to a CSV file that opens cleanly in Excel or Google Sheets.',
+    text: 'Export everyone who matches your filters to an Excel file, with dates and amounts ready to sort and add up.',
   },
   {
     icon: Moon,

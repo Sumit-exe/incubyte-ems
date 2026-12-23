@@ -22,7 +22,8 @@ public record InsightsSummaryResponse(
     public record Totals(long employees, BigDecimal payrollUsd, BigDecimal medianUsd) {
     }
 
-    public record Group(String name, long employees, BigDecimal payrollUsd, BigDecimal medianUsd) {
+    public record Group(String name, long employees, BigDecimal payrollUsd,
+                        BigDecimal minUsd, BigDecimal medianUsd, BigDecimal maxUsd) {
     }
 
     public static InsightsSummaryResponse from(
@@ -44,7 +45,8 @@ public record InsightsSummaryResponse(
     private static List<Group> groups(List<PayFigures> figures, Scope scope) {
         return figures.stream()
                 .filter(pay -> pay.scope() == scope)
-                .map(pay -> new Group(pay.name(), pay.employees(), pay.payrollUsd(), pay.medianUsd()))
+                .map(pay -> new Group(pay.name(), pay.employees(), pay.payrollUsd(),
+                        pay.minUsd(), pay.medianUsd(), pay.maxUsd()))
                 .toList();
     }
 }

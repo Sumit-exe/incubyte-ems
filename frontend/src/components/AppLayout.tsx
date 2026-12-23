@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { Menu as MenuIcon } from 'lucide-react'
+import { CircleUser, Menu as MenuIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Footer } from '@/components/Footer'
+import { PageErrorBoundary } from '@/components/PageErrorBoundary'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,7 @@ export function AppLayout() {
   const destinations: Destination[] = [
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/employees', label: 'Employees' },
+    { to: '/insights', label: 'Insights' },
   ]
   if (isAdmin) {
     const waiting = users.data?.filter((other) => other.status === 'PENDING').length
@@ -51,7 +53,18 @@ export function AppLayout() {
                 ))}
               </nav>
               <div className="ml-auto flex min-w-0 items-center gap-3 text-sm">
-                <span className="truncate text-muted-foreground">{user.fullName}</span>
+                <NavLink
+                  to="/profile"
+                  title="Your profile"
+                  className={({ isActive }) =>
+                    `flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1.5 font-medium ${
+                      isActive ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    }`
+                  }
+                >
+                  <CircleUser aria-hidden className="size-4 shrink-0" />
+                  <span className="truncate">{user.fullName}</span>
+                </NavLink>
                 <ThemeToggle />
                 <Button variant="outline" size="sm" onClick={askToSignOut}>
                   Sign out
@@ -62,7 +75,9 @@ export function AppLayout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:py-8">
-        <Outlet />
+        <PageErrorBoundary path={location.pathname}>
+          <Outlet />
+        </PageErrorBoundary>
       </main>
       <Footer />
       <ConfirmDialog
@@ -127,7 +142,13 @@ function PhoneMenu({
             </MenuLink>
           ))}
           <MenuSeparator />
-          <p className="truncate px-3 py-2 text-sm text-muted-foreground">{name}</p>
+          <MenuLink
+            className="aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+            render={<NavLink to="/profile" />}
+          >
+            <CircleUser aria-hidden />
+            <span className="truncate">{name}</span>
+          </MenuLink>
           <MenuItem onClick={onSignOut}>Sign out</MenuItem>
         </MenuContent>
       </Menu>

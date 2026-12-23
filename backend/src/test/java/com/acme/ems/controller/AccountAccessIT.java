@@ -121,6 +121,25 @@ class AccountAccessIT extends ApiTest {
     }
 
     @Test
+    void everyoneSeesAndRenamesOnlyTheirOwnProfile() {
+        setAccess(register("asha@example.com"), true);
+        String token = signIn("asha@example.com", PASSWORD);
+
+        get(token, "/api/profile").expectStatus().isOk().expectBody()
+                .jsonPath("$.username").isEqualTo("asha@example.com")
+                .jsonPath("$.passwordHash").doesNotExist();
+        put(token, "/api/profile", "{\"fullName\": \" Asha Rao \", \"role\": \"ADMIN\"}").expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.fullName").isEqualTo("Asha Rao")
+                .jsonPath("$.role").isEqualTo("USER");
+        put(token, "/api/profile", "{\"fullName\": \" \"}").expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.errors.fullName").exists();
+
+        get(adminToken(), "/api/profile").expectBody().jsonPath("$.fullName").isEqualTo("HR Manager");
+        web.get().uri("/api/profile").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
     void rejectsAPasswordBcryptWouldCutShort() {
         registration("Asha", "a@example.com", "x".repeat(73))
                 .expectStatus().isBadRequest()

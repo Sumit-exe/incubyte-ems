@@ -1,6 +1,7 @@
+import type { Period } from './period'
 import { loadSession } from './session'
 import type { Session } from './session'
-import type { Employee, Page, Reference, SalaryEntry, Summary, User } from './types'
+import type { Employee, Page, PayOutlier, PayrollPoint, Reference, RolePay, SalaryEntry, Summary, UnchangedPay, User } from './types'
 
 /** Sent on window when the server no longer accepts the session. */
 export const SESSION_ENDED = 'ems:session-ended'
@@ -61,13 +62,19 @@ export const api = {
     request<User>('/auth/register', 'POST', { fullName, email, password }),
 
   users: () => request<User[]>('/users'),
+  profile: () => request<User>('/profile'),
+  updateProfile: ({ fullName }: FormValues) => request<User>('/profile', 'PUT', { fullName }),
   setAccess: (id: number, allowed: boolean) => request<User>(`/users/${id}/access`, 'PUT', { allowed }),
 
   reference: () => request<Reference>('/reference'),
   summary: () => request<Summary>('/insights/summary'),
+  payroll: (period: Period) => request<PayrollPoint[]>(`/insights/payroll?${new URLSearchParams(period)}`),
+  rolePay: (country: string) => request<RolePay[]>(`/insights/roles?${new URLSearchParams({ country })}`),
+  outliers: (query: URLSearchParams) => request<Page<PayOutlier>>(`/insights/outliers?${query}`),
+  unchangedPay: (query: URLSearchParams) => request<Page<UnchangedPay>>(`/insights/unchanged?${query}`),
 
   employees: (query: URLSearchParams) => request<Page<Employee>>(`/employees?${query}`),
-  /** Everyone who matches the filters, as a CSV file. */
+  /** Everyone who matches the filters, as an Excel file. */
   exportEmployees: async (query: URLSearchParams) => (await send(`/employees/export?${query}`)).blob(),
   employee: (id: string) => request<Employee>(`/employees/${id}`),
   hire: (values: FormValues) => request<Employee>('/employees', 'POST', values),

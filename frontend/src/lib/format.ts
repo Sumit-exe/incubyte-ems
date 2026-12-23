@@ -36,6 +36,21 @@ export function date(value: string) {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value))
 }
 
+/** Whole months from a date until now, such as "1 year 7 months". */
+export function timeSince(value: string, now = new Date()) {
+  const then = new Date(value)
+  const total =
+    (now.getUTCFullYear() - then.getUTCFullYear()) * 12 +
+    (now.getUTCMonth() - then.getUTCMonth()) -
+    (now.getUTCDate() < then.getUTCDate() ? 1 : 0)
+  const parts = [
+    { amount: Math.floor(total / 12), unit: 'year' },
+    { amount: total % 12, unit: 'month' },
+  ].filter((part) => part.amount > 0)
+  if (parts.length === 0) return 'less than a month'
+  return parts.map(({ amount, unit }) => `${amount} ${unit}${amount === 1 ? '' : 's'}`).join(' ')
+}
+
 export const REASONS: Record<SalaryReason, string> = {
   HIRE: 'Hired',
   MERIT: 'Merit raise',

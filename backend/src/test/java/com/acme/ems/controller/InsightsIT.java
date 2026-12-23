@@ -35,6 +35,8 @@ class InsightsIT extends ApiTest {
         assertThat(JsonPath.<List<String>>read(summary, "$.byDepartment[*].name"))
                 .containsExactly("Sales", "Finance");
         assertThat(number(summary, "$.byDepartment[0].medianUsd")).isEqualTo(105_000);
+        assertThat(number(summary, "$.byDepartment[0].minUsd")).isEqualTo(100_000);
+        assertThat(number(summary, "$.byDepartment[0].maxUsd")).isEqualTo(110_000);
         assertThat(JsonPath.<List<String>>read(summary, "$.recentChanges[*].fullName"))
                 .containsExactly("A", "D", "C", "B", "A");
     }
@@ -65,6 +67,24 @@ class InsightsIT extends ApiTest {
         assertThat(number(summary, "$.lastYear.joined")).isEqualTo(1);
         assertThat(number(summary, "$.lastYear.departed")).isEqualTo(1);
         assertThat(number(summary, "$.byLevel[0].employees")).isEqualTo(2);
+    }
+
+    @Test
+    void showsPayrollForAChosenPeriod() {
+        long a = employee("A", "US", "Sales", "NULL");
+        salary(a, 100_000, "USD", "2023-01-01");
+        salary(a, 120_000, "USD", "2024-03-10");
+        String token = adminToken();
+
+        String payroll = bodyOf(get(token, "/api/insights/payroll?from=2024-01-15&to=2025-01-15").expectStatus().isOk());
+
+        assertThat(JsonPath.<List<String>>read(payroll, "$[*].date"))
+                .hasSize(13).startsWith("2024-01-15", "2024-02-15").endsWith("2025-01-15");
+        assertThat(number(payroll, "$[1].payrollUsd")).isEqualTo(100_000);
+        assertThat(number(payroll, "$[2].payrollUsd")).isEqualTo(120_000);
+        get(token, "/api/insights/payroll?from=2024-01-15&to=2999-01-15").expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.errors.to").exists();
+        get(token, "/api/insights/payroll?from=yesterday").expectStatus().isBadRequest();
     }
 
     @Test

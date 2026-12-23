@@ -19,12 +19,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/api/employees")
 class EmployeeController {
+
+    private static final String EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     private final EmployeeService employees;
 
@@ -48,8 +49,8 @@ class EmployeeController {
     }
 
     /** Takes the same filters and order as the search, but returns everyone who matches. */
-    @GetMapping(path = "/export", produces = "text/csv;charset=UTF-8")
-    Flux<String> export(
+    @GetMapping(path = "/export", produces = EXCEL)
+    Mono<byte[]> export(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String country,
             @RequestParam(required = false) String department,
