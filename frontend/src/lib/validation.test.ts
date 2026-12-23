@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import { editRules, hireRules, registerRules, salaryRules, validate } from './validation'
+import { editRules, hireRules, registerRules, raiseRules, validate } from './validation'
 
 const salary = { annualAmount: '50000', currency: 'USD', effectiveDate: '2024-05-01', reason: 'MERIT' }
 const check = (changes: object, lastDay: string | null = null) =>
-  Object.keys(validate(salaryRules('2024-01-10', lastDay), { ...salary, ...changes }))
+  Object.keys(validate(raiseRules('2024-01-10', lastDay, []), { ...salary, ...changes }))
 
 test.each(['', '0', '-5', '1.234', '1e5', 'abc'])('rejects the salary "%s"', (annualAmount) => {
   expect(check({ annualAmount })).toEqual(['annualAmount'])

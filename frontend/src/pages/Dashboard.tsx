@@ -29,7 +29,7 @@ export function Dashboard() {
         </p>
       </div>
 
-      <dl className="grid gap-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-3 *:first:col-span-2 sm:grid-cols-3 sm:gap-4 sm:*:first:col-span-1">
         <Figure label="Yearly payroll">{wholeDollars(totals.payrollUsd)}</Figure>
         <Figure label="Median salary">{totals.medianUsd === null ? '–' : wholeDollars(totals.medianUsd)}</Figure>
         <Figure label="Employees">{totals.employees.toLocaleString('en-US')}</Figure>
@@ -75,7 +75,7 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
     <Card>
       <CardContent>
         <dt className="text-sm text-muted-foreground">{label}</dt>
-        <dd className="mt-1 text-2xl font-semibold tabular-nums">{children}</dd>
+        <dd className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{children}</dd>
       </CardContent>
     </Card>
   )
@@ -134,11 +134,9 @@ function Empty() {
     <div className="grid place-items-center gap-4 rounded-2xl border border-dashed bg-background px-6 py-20 text-center">
       <div>
         <h1 className="text-xl font-semibold">No employees yet</h1>
-        <p className="mt-1 text-muted-foreground">Payroll figures appear here once you add people.</p>
+        <p className="mt-1 text-muted-foreground">Payroll figures appear here once you hire people.</p>
       </div>
-      <LinkButton to="/employees/new">
-        Add the first employee
-      </LinkButton>
+      <LinkButton to="/employees/new">Hire the first employee</LinkButton>
     </div>
   )
 }

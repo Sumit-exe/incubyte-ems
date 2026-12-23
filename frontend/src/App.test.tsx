@@ -39,6 +39,17 @@ const employee = {
   currency: 'GBP',
 }
 
+const hired = {
+  id: 1,
+  annualAmount: 45000,
+  currency: 'GBP',
+  effectiveDate: '2023-01-10',
+  reason: 'HIRE',
+  state: 'PAST',
+  createdBy: 'hr.manager',
+}
+const raise = { ...hired, id: 2, annualAmount: 50000, effectiveDate: '2024-04-01', reason: 'MERIT', state: 'CURRENT' }
+
 /** A stand-in API: replies by "METHOD /path", ignoring the query. */
 beforeEach(() => {
   calls = []
@@ -64,7 +75,7 @@ beforeEach(() => {
     },
     'GET /employees': { body: { items: [employee], total: 1, page: 0, size: 25 } },
     'GET /employees/7': { body: employee },
-    'GET /employees/7/salaries': { body: [] },
+    'GET /employees/7/salaries': { body: [raise, hired] },
   }
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const { pathname, search } = new URL(url)
@@ -194,28 +205,162 @@ test('adding an employee suggests the local currency and shows errors by field',
   type('Level', 'L2')
   type('Hire date', '2024-01-10')
   type('Starting yearly salary', '50000')
-  click('Add employee')
+  click('Hire employee')
 
   expect(await screen.findByText('Another employee already has this code.')).toBeTruthy()
   expect(screen.getByLabelText('Employee code').getAttribute('aria-invalid')).toBe('true')
   expect(sent('POST', '/employees')?.body).toMatchObject({ currency: 'GBP', employeeCode: 'E7' })
 })
 
-test('changing a salary sends the new entry', async () => {
+const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value
+
+test('a raise by percentage works out and sends the new salary', async () => {
   replies['POST /employees/7/salaries'] = { status: 201, body: [] }
   open('/employees/7', asha)
-  fireEvent.click(await screen.findByRole('button', { name: 'Change salary' }))
-  fireEvent.change(await screen.findByLabelText('New yearly salary'), { target: { value: '55000' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Give raise' }))
+  fireEvent.change(await screen.findByLabelText('Raise by (%)'), { target: { value: '10' } })
+  expect(value('New yearly salary')).toBe('55000')
   type('Takes effect', '2026-04-01')
-  click('Save change')
+  click('Save raise')
 
   await waitFor(() =>
-    expect(sent('POST', '/employees/7/salaries')?.body).toMatchObject({
+    expect(sent('POST', '/employees/7/salaries')?.body).toEqual({
       annualAmount: '55000',
+      currency: 'GBP',
       effectiveDate: '2026-04-01',
       reason: 'MERIT',
     }),
   )
+})
+
+test('typing the new salary shows the percentage, unless the currency differs', async () => {
+  open('/employees/7', asha)
+  fireEvent.click(await screen.findByRole('button', { name: 'Give raise' }))
+  fireEvent.change(await screen.findByLabelText('New yearly salary'), { target: { value: '60000' } })
+  expect(value('Raise by (%)')).toBe('20')
+
+  type('Currency', 'USD')
+  expect(value('Raise by (%)')).toBe('')
+  expect(value('New yearly salary')).toBe('60000')
+})
+
+test('a raise on a date that already has an entry is stopped, and the message clears', async () => {
+  open('/employees/7', asha)
+  fireEvent.click(await screen.findByRole('button', { name: 'Give raise' }))
+  fireEvent.change(await screen.findByLabelText('Takes effect'), { target: { value: '2024-04-01' } })
+  click('Save raise')
+  expect(screen.getByText(/already an entry on this date/)).toBeTruthy()
+  expect(screen.getByText('Enter the salary.')).toBeTruthy()
+
+  type('Raise by (%)', '5')
+  expect(screen.queryByText('Enter the salary.')).toBeNull()
+  expect(sent('POST', '/employees/7/salaries')).toBeUndefined()
+})
+
+test('correcting an entry keeps its date', async () => {
+  replies['POST /employees/7/salaries'] = { status: 201, body: [] }
+  open('/employees/7', asha)
+  fireEvent.click(await screen.findByRole('button', { name: 'Correct the salary from 10 Jan 2023' }))
+  fireEvent.change(await screen.findByLabelText('Correct yearly salary'), { target: { value: '46000' } })
+  click('Save correction')
+
+  await waitFor(() =>
+    expect(sent('POST', '/employees/7/salaries')?.body).toEqual({
+      annualAmount: '46000',
+      currency: 'GBP',
+      effectiveDate: '2023-01-10',
+      reason: 'CORRECTION',
+    }),
+  )
+})
+
+async function choose(action: string) {
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Ben Hall' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: action }))
+}
+
+test('someone can be marked as leaving from the directory', async () => {
+  replies['PUT /employees/7'] = { body: { ...employee, terminationDate: '2026-06-30' } }
+  open('/employees', asha)
+  await choose('Mark as leaving')
+  fireEvent.change(await screen.findByLabelText('Last day'), { target: { value: '2026-06-30' } })
+  click('Save last day')
+
+  await waitFor(() =>
+    expect(sent('PUT', '/employees/7')?.body).toMatchObject({ employeeCode: 'E7', terminationDate: '2026-06-30' }),
+  )
+})
+
+test('leaving can be undone, and nobody who left is offered a raise', async () => {
+  const left = { ...employee, active: false, terminationDate: '2024-06-30' }
+  replies['GET /employees/7'] = { body: left }
+  replies['PUT /employees/7'] = { body: employee }
+  open('/employees/7', asha)
+  await screen.findByText('Left')
+  expect(screen.queryByRole('button', { name: 'Give raise' })).toBeNull()
+  await choose('Undo leaving')
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo leaving' }))
+
+  await waitFor(() => expect(sent('PUT', '/employees/7')?.body).toMatchObject({ terminationDate: null }))
+})
+
+test('the directory sorts by column and moves between pages', async () => {
+  replies['GET /employees'] = { body: { items: [employee], total: 10_000, page: 0, size: 25 } }
+  open('/employees', asha)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Page 400' }))
+  await waitFor(() => expect(sent('GET', '/employees?page=399')).toBeTruthy())
+  click('Hired')
+  await waitFor(() => expect(sent('GET', '/employees?sort=hireDate')).toBeTruthy())
+  click('Hired')
+  await waitFor(() => expect(sent('GET', '/employees?sort=hireDate&descending=true')).toBeTruthy())
+  expect(screen.getByRole('columnheader', { name: 'Hired' }).getAttribute('aria-sort')).toBe('descending')
+})
+
+test('clearing filters keeps the search', async () => {
+  open('/employees?search=ben&country=GB', asha)
+  await screen.findByText('Ben Hall')
+  click('Clear filters')
+
+  await waitFor(() => expect(sent('GET', '/employees?search=ben')).toBeTruthy())
+  expect(value('Search employees')).toBe('ben')
+})
+
+function usePhone() {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+}
+
+test('on a phone the pages are in a menu', async () => {
+  usePhone()
+  open('/dashboard', admin)
+  expect(screen.queryByRole('link', { name: 'Employees' })).toBeNull()
+  click('Menu')
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Employees' }))
+
+  expect(await screen.findByRole('list', { name: 'Employees' })).toBeTruthy()
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
+test('on a phone filters open in a dialog, and can be removed one by one', async () => {
+  usePhone()
+  open('/employees', asha)
+  await screen.findByText('Ben Hall')
+  click('Filters')
+  fireEvent.change(await screen.findByLabelText('Country'), { target: { value: 'GB' } })
+  type('Sort', 'hireDate-desc')
+  await waitFor(() => expect(sent('GET', '/employees?country=GB&sort=hireDate&descending=true')).toBeTruthy())
+  fireEvent.click(await screen.findByRole('button', { name: 'Show 1 person' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  click('Remove filter United Kingdom')
+  await waitFor(() => expect(sent('GET', '/employees?sort=hireDate&descending=true')).toBeTruthy())
+})
+
+test('the footer links to the project', () => {
+  open('/')
+  expect(screen.getByRole('link', { name: 'LinkedIn' }).getAttribute('href')).toContain('linkedin.com/in/')
+  expect(screen.getByRole('link', { name: 'GitHub project' }).getAttribute('href')).toContain('github.com')
+  expect(screen.getByRole('link', { name: 'Documentation and setup' }).getAttribute('href')).toContain('#readme')
 })
 
 test('an incomplete form is not sent, and says what is missing', async () => {

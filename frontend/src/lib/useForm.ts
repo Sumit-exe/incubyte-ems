@@ -25,6 +25,8 @@ export function useForm(rules: Rules, submit: Submit) {
 
   return {
     errors,
+    /** For a field that is filled in by changing another one. */
+    clearError: (name: string) => setErrors(({ [name]: _cleared, ...rest }) => rest),
     formProps: {
       noValidate: true, // our messages, not the browser's
       onSubmit(event: FormEvent<HTMLFormElement>) {

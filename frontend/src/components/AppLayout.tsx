@@ -1,40 +1,68 @@
 import { useQuery } from '@tanstack/react-query'
+import { Menu as MenuIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Footer } from '@/components/Footer'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Menu, MenuContent, MenuItem, MenuLink, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
+import { useIsPhone } from '@/lib/useIsPhone'
+
+type Destination = { to: string; label: string; waiting?: number }
 
 /** Everything behind the login. */
 export function AppLayout() {
   const { user, signOut } = useAuth()
   const location = useLocation()
+  const isPhone = useIsPhone()
   const [signingOut, setSigningOut] = useState(false)
+  const isAdmin = user?.role === 'ADMIN'
+  const users = useQuery({ queryKey: ['users'], queryFn: api.users, enabled: isAdmin })
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
 
+  const destinations: Destination[] = [
+    { to: '/dashboard', label: 'Dashboard' },
+    { to: '/employees', label: 'Employees' },
+  ]
+  if (isAdmin) {
+    const waiting = users.data?.filter((other) => other.status === 'PENDING').length
+    destinations.push({ to: '/access', label: 'Access', waiting })
+  }
+  const askToSignOut = () => setSigningOut(true)
+
   return (
-    <div className="min-h-screen bg-muted/40">
-      <header className="border-b bg-background">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <span className="font-semibold">ACME Salaries</span>
-          <nav className="flex gap-1">
-            <Tab to="/dashboard">Dashboard</Tab>
-            <Tab to="/employees">Employees</Tab>
-            {user.role === 'ADMIN' && <AccessTab />}
-          </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="text-muted-foreground">{user.fullName}</span>
-            <Button variant="outline" size="sm" onClick={() => setSigningOut(true)}>
-              Sign out
-            </Button>
-          </div>
+    <div className="flex min-h-dvh flex-col bg-muted/40">
+      <header className="sticky top-0 z-30 border-b bg-background">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
+          <Link to="/dashboard" className="font-semibold">
+            ACME Salaries
+          </Link>
+          {isPhone ? (
+            <PhoneMenu name={user.fullName} destinations={destinations} onSignOut={askToSignOut} />
+          ) : (
+            <>
+              <nav aria-label="Main" className="flex gap-1">
+                {destinations.map((destination) => (
+                  <Tab key={destination.to} {...destination} />
+                ))}
+              </nav>
+              <div className="ml-auto flex min-w-0 items-center gap-3 text-sm">
+                <span className="truncate text-muted-foreground">{user.fullName}</span>
+                <Button variant="outline" size="sm" onClick={askToSignOut}>
+                  Sign out
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:py-8">
         <Outlet />
       </main>
+      <Footer />
       <ConfirmDialog
         open={signingOut}
         title="Sign out?"
@@ -47,18 +75,11 @@ export function AppLayout() {
   )
 }
 
-function AccessTab() {
-  const users = useQuery({ queryKey: ['users'], queryFn: api.users })
-  const waiting = users.data?.filter((user) => user.status === 'PENDING').length ?? 0
-  return (
-    <Tab to="/access">
-      Access
-      {waiting > 0 && <Badge aria-label={`${waiting} waiting`}>{waiting}</Badge>}
-    </Tab>
-  )
+function Waiting({ count = 0 }: { count?: number }) {
+  return count > 0 && <Badge aria-label={`${count} waiting`}>{count}</Badge>
 }
 
-function Tab({ to, children }: { to: string; children: React.ReactNode }) {
+function Tab({ to, label, waiting }: Destination) {
   return (
     <NavLink
       to={to}
@@ -68,7 +89,45 @@ function Tab({ to, children }: { to: string; children: React.ReactNode }) {
         }`
       }
     >
-      {children}
+      {label}
+      <Waiting count={waiting} />
     </NavLink>
+  )
+}
+
+function PhoneMenu({
+  name,
+  destinations,
+  onSignOut,
+}: {
+  name: string
+  destinations: Destination[]
+  onSignOut: () => void
+}) {
+  const waiting = destinations.reduce((sum, destination) => sum + (destination.waiting ?? 0), 0)
+  return (
+    <div className="ml-auto flex items-center gap-2">
+      <Waiting count={waiting} />
+      <Menu>
+        <MenuTrigger render={<Button variant="outline" size="icon" aria-label="Menu" />}>
+          <MenuIcon aria-hidden />
+        </MenuTrigger>
+        <MenuContent className="min-w-60">
+          {destinations.map(({ to, label, waiting }) => (
+            <MenuLink
+              key={to}
+              className="font-medium aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+              render={<NavLink to={to} />}
+            >
+              {label}
+              <Waiting count={waiting} />
+            </MenuLink>
+          ))}
+          <MenuSeparator />
+          <p className="truncate px-3 py-2 text-sm text-muted-foreground">{name}</p>
+          <MenuItem onClick={onSignOut}>Sign out</MenuItem>
+        </MenuContent>
+      </Menu>
+    </div>
   )
 }

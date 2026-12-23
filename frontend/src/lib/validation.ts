@@ -81,15 +81,35 @@ export const editRules = (hireDate: string): Rules => ({
     value && value < hireDate ? 'The last day cannot be before the hire date.' : undefined,
 })
 
-export const salaryRules = (hireDate: string, lastDay: string | null): Rules => ({
+/** @param datesTaken dates that already have a salary entry, which only a correction may reuse */
+export const raiseRules = (hireDate: string, lastDay: string | null, datesTaken: string[]): Rules => ({
   annualAmount: amount,
   currency: required('Choose a currency.'),
-  effectiveDate: all(required('Enter the date it takes effect.'), (value) =>
-    value < hireDate || (lastDay && value > lastDay)
-      ? "The date must fall within the person's employment."
-      : undefined,
+  effectiveDate: all(
+    required('Enter the date it takes effect.'),
+    (value) =>
+      value < hireDate || (lastDay && value > lastDay)
+        ? "The date must fall within the person's employment."
+        : undefined,
+    (value) =>
+      datesTaken.includes(value) ? 'There is already an entry on this date. Correct that one instead.' : undefined,
   ),
   reason: required('Choose a reason.'),
+})
+
+export const correctionRules = (recorded: { annualAmount: number; currency: string }): Rules => ({
+  annualAmount: all(amount, (value, values) =>
+    Number(value) === recorded.annualAmount && values.currency === recorded.currency
+      ? 'This is already the recorded salary.'
+      : undefined,
+  ),
+  currency: required('Choose a currency.'),
+})
+
+export const leaveRules = (hireDate: string): Rules => ({
+  terminationDate: all(required('Enter the last day.'), (value) =>
+    value < hireDate ? 'The last day cannot be before the hire date.' : undefined,
+  ),
 })
 
 export function validate(rules: Rules, values: Values): Errors {

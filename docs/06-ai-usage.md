@@ -10,6 +10,7 @@ The project is built with Claude Code. This log records the prompts that shaped 
 | Deployment | "How are we going to deploy this project? Let's do that first so we can keep pushing features later." | AI compared free hosting limits, proposed Render and Neon, and tested both production images locally. |
 | Accounts and screens | "Build a proper login and register flow, then a landing page, a dashboard and basic employee salary CRUD." | Asked who may register, the human decision was: anyone can, but the HR Manager grants access. AI built the API, screens and tests. |
 | Reactive backend | "Make the service reactive on Netty, with a layered folder structure, SOLID, optimised queries, JWT validation and Spring Security." | Human decision. AI rewrote the backend without changing the API, and recorded in the trade-offs that this size of system does not need it. |
+| Website upgrade | "Make the UI responsive for mobile, upgrade the tables and pagination, add salary update, hike and hire, a footer and a README." | AI redesigned the screens on the existing API and checked them in a browser at phone, tablet and desktop sizes. |
 
 ## Changed along the way
 

@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DataTable } from '@/components/DataTable'
+import type { Column } from '@/components/DataTable'
+import { PersonName } from '@/components/PersonName'
 import { Problem } from '@/components/Problem'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api } from '@/lib/api'
 import { date } from '@/lib/format'
 import { notify } from '@/lib/notify'
@@ -39,6 +41,27 @@ export function Access() {
     </Button>
   )
 
+  const status = (user: User) => (
+    <Badge variant={user.status === 'PENDING' ? 'default' : 'secondary'}>{STATUS[user.status]}</Badge>
+  )
+  const actions = (user: User) => {
+    if (user.role === 'ADMIN') return <span className="text-muted-foreground">HR Manager</span>
+    return (
+      <div className="flex justify-end gap-2">
+        {user.status === 'PENDING' && button(user, false, 'Decline')}
+        {user.status === 'PENDING' && button(user, true, 'Approve')}
+        {user.status === 'ACTIVE' && button(user, false, 'Remove access')}
+        {user.status === 'REVOKED' && button(user, true, 'Give access')}
+      </div>
+    )
+  }
+  const columns: Column<User>[] = [
+    { header: 'Name', cell: (user) => <PersonName name={user.fullName} detail={user.username} /> },
+    { header: 'Requested', cell: (user) => date(user.createdAt) },
+    { header: 'Status', cell: status },
+    { header: 'Actions', hideHeader: true, cell: actions, className: 'text-right' },
+  ]
+
   return (
     <div className="grid grid-cols-1 gap-5">
       <div>
@@ -50,43 +73,25 @@ export function Access() {
       <Problem error={users.error} />
       {!waitingFirst && !users.error && <Skeleton className="h-60" />}
       {waitingFirst && (
-        <div className="rounded-xl border bg-background">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Requested</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {waitingFirst.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <span className="font-medium">{user.fullName}</span>
-                    <div className="text-xs text-muted-foreground">{user.username}</div>
-                  </TableCell>
-                  <TableCell>{date(user.createdAt)}</TableCell>
-                  <TableCell>
-                    <Badge variant={user.status === 'PENDING' ? 'default' : 'secondary'}>{STATUS[user.status]}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-2">
-                      {user.role === 'ADMIN' && <span className="text-sm text-muted-foreground">HR Manager</span>}
-                      {user.role === 'USER' && user.status === 'PENDING' && button(user, false, 'Decline')}
-                      {user.role === 'USER' && user.status === 'PENDING' && button(user, true, 'Approve')}
-                      {user.role === 'USER' && user.status === 'ACTIVE' && button(user, false, 'Remove access')}
-                      {user.role === 'USER' && user.status === 'REVOKED' && button(user, true, 'Give access')}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          label="Accounts"
+          columns={columns}
+          rows={waitingFirst}
+          rowKey={(user) => user.id}
+          empty="No accounts yet."
+          card={(user) => (
+            <div className="grid gap-3">
+              <div className="flex items-start justify-between gap-3">
+                <PersonName name={user.fullName} detail={user.username} />
+                {status(user)}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                <span className="text-muted-foreground">Asked {date(user.createdAt)}</span>
+                {actions(user)}
+              </div>
+            </div>
+          )}
+        />
       )}
     </div>
   )

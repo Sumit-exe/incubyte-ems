@@ -1,0 +1,91 @@
+# ACME Salary Management
+
+A web application that replaces ACME's salary spreadsheets. The HR Manager can look up any of 10,000 employees, hire people, give raises, correct mistakes, and see what the organization spends on pay.
+
+**Live:** [website](https://acme-ems-web.onrender.com) · [API health](https://acme-ems-api.onrender.com/api/health)
+
+The API runs on free hosting and sleeps when idle. The first visit can take a few minutes; the page says so while it waits.
+
+## What it does
+
+- **Accounts.** Anyone can ask for an account. Nothing is visible until the HR Manager approves it.
+- **Directory.** Search, filter, sort and page through everyone, on a phone or a desktop.
+- **Hire, raise, correct, leave.** A raise can be a percentage or an amount, and can be scheduled. Salary history is never overwritten: a correction leaves the mistake visible.
+- **Dashboard.** Payroll, median pay and headcount, by country and department, in US dollars.
+
+## Built with
+
+| | |
+|---|---|
+| Website | React, TypeScript, Vite, Tailwind CSS, TanStack Query |
+| API | Java 21, Spring Boot WebFlux on Netty, R2DBC, Spring Security with JWT |
+| Database | PostgreSQL 18, migrated by Flyway |
+| Hosting | Render and Neon |
+
+`frontend/` and `backend/` share nothing but the HTTP API, so each has its own settings, tests and deployment.
+
+## Run it locally
+
+You need Docker, Java 21 and Node.js 24. Use three terminals, each starting in the project folder.
+
+**1. Database**
+
+```sh
+cd backend
+cp .env.example .env
+docker compose up -d
+```
+
+**2. API**, at http://localhost:8080
+
+```sh
+cd backend
+./mvnw spring-boot:run
+```
+
+In Windows PowerShell, use `.\mvnw spring-boot:run`.
+
+**3. Website**, at http://localhost:5180
+
+```sh
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Sign in with `APP_HR_USERNAME` and `APP_HR_PASSWORD` from `backend/.env`.
+
+**Sample data.** Set `APP_SEED_ON_START=true` in `backend/.env` before starting the API. It adds 10,000 synthetic employees with salary histories if there are none yet.
+
+### If something does not start
+
+| Problem | Fix |
+|---|---|
+| Port 5433 is in use | Change `POSTGRES_PORT` and the port in `SPRING_DATASOURCE_URL` in `backend/.env` |
+| "The server cannot be reached" | Check that http://localhost:8080/api/health shows `UP`, and open the website at port 5180: the API accepts no other address |
+| Password authentication failed | The database keeps the password it was first created with. `docker compose down -v` starts over and **deletes its data** |
+
+## Tests
+
+```sh
+cd backend && ./mvnw verify     # needs Docker, for a real PostgreSQL
+cd frontend && npm test
+```
+
+## Documentation
+
+| Document | Answers |
+|---|---|
+| [Requirements](docs/01-requirements.md) | Who it is for, what is in and what was left out |
+| [Architecture](docs/02-architecture.md) | How it is built, the data model, the API |
+| [Trade-offs](docs/03-trade-offs.md) | What was chosen, what it costs, what would change our mind |
+| [Performance](docs/04-performance.md) | Measured response times and query plans |
+| [Plan](docs/05-plan.md) | Steps, testing and status |
+| [Use of AI](docs/06-ai-usage.md) | Prompts, decisions and corrections |
+| [Deployment](docs/07-deployment.md) | Setting up Render and Neon |
+| [Next steps](docs/08-next-steps.md) | What is missing, in order of value |
+
+## Author
+
+Sumit Sharma · [LinkedIn](https://www.linkedin.com/in/sumitsharma2710/)
