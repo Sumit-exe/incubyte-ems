@@ -411,19 +411,19 @@ test('a failed save is announced', async () => {
 })
 
 test('exports everyone who matches the filters, and says so', async () => {
-  replies['GET /employees/export'] = { body: 'csv' }
-  const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:csv')
+  replies['GET /employees/export'] = { body: 'excel' }
+  const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:excel')
   const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
   open('/employees?department=Sales&sort=hireDate', admin)
   await screen.findByText('Ben Hall')
 
-  click('Export CSV')
+  click('Export Excel')
 
   expect(await screen.findByText('Employees exported')).toBeTruthy()
   const call = calls.find((one) => one.path.startsWith('/employees/export'))
   expect(call).toMatchObject({ path: '/employees/export?department=Sales&sort=hireDate', token: 'Bearer saved-token' })
   expect(createObjectURL).toHaveBeenCalledOnce()
-  expect((saved.mock.contexts[0] as HTMLAnchorElement).download).toMatch(/^employees-\d{4}-\d\d-\d\d\.csv$/)
+  expect((saved.mock.contexts[0] as HTMLAnchorElement).download).toMatch(/^employees-\d{4}-\d\d-\d\d\.xlsx$/)
   vi.restoreAllMocks()
 })
 
@@ -437,7 +437,7 @@ test('dark mode can be switched on and is remembered', () => {
   expect(document.documentElement.classList.contains('dark')).toBe(false)
 })
 
-test('the dashboard shows growth, and the trend can be read without a mouse', async () => {
+function showFigures() {
   const group = { employees: 2, payrollUsd: 110_000, minUsd: 50_000, medianUsd: 55_000, maxUsd: 60_000 }
   replies['GET /insights/summary'] = {
     body: {
@@ -455,17 +455,21 @@ test('the dashboard shows growth, and the trend can be read without a mouse', as
       recentChanges: [],
     },
   }
+}
+
+test('the dashboard shows growth, and the trend can be read without a mouse', async () => {
+  showFigures()
   open('/dashboard', admin)
 
   expect(await screen.findByText('+10.0%')).toBeTruthy()
   expect(screen.getByText('1 joined, 0 left in 12 months')).toBeTruthy()
-  const chart = screen.getByRole('slider', { name: 'Payroll by month' })
+  const chart = screen.getByRole('slider', { name: 'Payroll over time' })
   expect(chart.getAttribute('aria-valuetext')).toBe('30 Jun 2026: $110,000, 2 people')
   fireEvent.keyDown(chart, { key: 'ArrowLeft' })
   expect(chart.getAttribute('aria-valuetext')).toBe('30 Dec 2025: $104,000, 1 person')
 
   click('Show table')
-  expect(within(screen.getByRole('table', { name: 'Payroll by month' })).getAllByRole('row')).toHaveLength(4)
+  expect(within(screen.getByRole('table', { name: 'Payroll over time' })).getAllByRole('row')).toHaveLength(4)
 })
 
 const role = { jobTitle: 'Analyst', level: 'L2', employees: 6, currency: 'GBP', minimum: 40000, median: 50000, maximum: 90000 }
@@ -519,4 +523,59 @@ test('a page that cannot be shown says so, and the rest still works', async () =
   fireEvent.click(screen.getByRole('link', { name: 'Employees' }))
   expect(await screen.findByText('Ben Hall')).toBeTruthy()
   vi.restoreAllMocks()
+})
+
+test('the payroll trend can show another period', async () => {
+  showFigures()
+  replies['GET /insights/payroll'] = {
+    body: [
+      { date: '2024-01-15', employees: 5, payrollUsd: 70_000 },
+      { date: '2024-02-15', employees: 5, payrollUsd: 71_000 },
+    ],
+  }
+  open('/dashboard', admin)
+  const period = await screen.findByLabelText('Period')
+  expect(calls.some((call) => call.path.startsWith('/insights/payroll'))).toBe(false) // came with the dashboard
+
+  fireEvent.change(period, { target: { value: 'custom' } })
+  fireEvent.change(screen.getByLabelText('To'), { target: { value: '2999-01-01' } })
+  expect(screen.getByText('The end date cannot be in the future.')).toBeTruthy()
+  expect(calls.some((call) => call.path.includes('2999'))).toBe(false)
+
+  fireEvent.change(screen.getByLabelText('From'), { target: { value: '2024-01-15' } })
+  fireEvent.change(screen.getByLabelText('To'), { target: { value: '2024-02-15' } })
+  await waitFor(() => expect(sent('GET', '/insights/payroll?from=2024-01-15&to=2024-02-15')).toBeTruthy())
+  await waitFor(() =>
+    expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('15 Feb 2024: $71,000, 5 people'),
+  )
+})
+
+test('a dashboard figure explains itself, and each country shows its share', async () => {
+  showFigures()
+  open('/dashboard', admin)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'About Payroll by country' }))
+  expect(await screen.findByText(/All countries together make 100%/)).toBeTruthy()
+  expect(screen.getAllByText('$110K a year for 2 people')).toHaveLength(2)
+
+  click('Show details: Payroll by country')
+  const row = within(screen.getByRole('table', { name: 'Payroll by country' })).getAllByRole('row')[1]
+  expect(row.textContent).toBe('United Kingdom2$110K$50K$55K$60K')
+})
+
+test('people can change their own name', async () => {
+  replies['GET /profile'] = { body: asha }
+  replies['PUT /profile'] = { body: { ...asha, fullName: 'Asha Iyer' } }
+  open('/dashboard', asha)
+  fireEvent.click(await screen.findByRole('link', { name: 'Asha Rao' }))
+  expect(await screen.findByText('Team member')).toBeTruthy()
+
+  type('Full name', ' ')
+  click('Save name')
+  expect(await screen.findByText('Enter your name.')).toBeTruthy()
+
+  type('Full name', 'Asha Iyer')
+  click('Save name')
+  expect(await screen.findByRole('link', { name: 'Asha Iyer' })).toBeTruthy()
+  expect(sent('PUT', '/profile')?.body).toEqual({ fullName: 'Asha Iyer' })
 })

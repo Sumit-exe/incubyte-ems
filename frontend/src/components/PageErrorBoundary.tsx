@@ -8,16 +8,18 @@ type Props = {
   children: ReactNode
 }
 
+type State = { failed: boolean; path: string }
+
 /** Without this, React removes the whole site when one page fails. Only a class can catch that. */
-export class PageErrorBoundary extends Component<Props, { failed: boolean }> {
-  state = { failed: false }
+export class PageErrorBoundary extends Component<Props, State> {
+  state: State = { failed: false, path: this.props.path }
 
   static getDerivedStateFromError() {
     return { failed: true }
   }
 
-  componentDidUpdate(previous: Props) {
-    if (this.state.failed && previous.path !== this.props.path) this.setState({ failed: false })
+  static getDerivedStateFromProps({ path }: Props, state: State) {
+    return path === state.path ? null : { failed: false, path }
   }
 
   render() {

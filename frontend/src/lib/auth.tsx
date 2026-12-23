@@ -11,6 +11,8 @@ type Auth = {
   user: User | null
   signIn: (session: Session) => void
   signOut: () => void
+  /** After the person changed their own details. */
+  updateUser: (user: User) => void
 }
 
 const AuthContext = createContext<Auth | null>(null)
@@ -23,6 +25,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveSession(session)
     setUser(session.user)
     notify.success(`Signed in as ${session.user.fullName}`)
+  }
+
+  function updateUser(changed: User) {
+    const session = loadSession()
+    if (!session) return // signed out while saving
+    saveSession({ ...session, user: changed })
+    setUser(changed)
   }
 
   function endSession() {
@@ -45,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_ENDED, onSessionEnded)
   })
 
-  return <AuthContext value={{ user, signIn, signOut }}>{children}</AuthContext>
+  return <AuthContext value={{ user, signIn, signOut, updateUser }}>{children}</AuthContext>
 }
 
 export function useAuth() {

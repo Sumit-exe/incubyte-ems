@@ -55,7 +55,7 @@ export function Employees() {
   const exporting = useMutation({
     mutationFn: () => api.exportEmployees(params),
     onSuccess: (file) => {
-      saveFile(file, `employees-${today()}.csv`)
+      saveFile(file, `employees-${today()}.xlsx`)
       notify.success('Employees exported')
     },
   })
@@ -142,11 +142,11 @@ export function Employees() {
           <Button
             variant="outline"
             disabled={total === 0 || exporting.isPending}
-            title={`Download ${people(total)} as a CSV file`}
+            title={`Download ${people(total)} as an Excel file`}
             onClick={() => exporting.mutate()}
           >
             <Download aria-hidden />
-            {exporting.isPending ? 'Exporting…' : isPhone ? 'CSV' : 'Export CSV'}
+            {exporting.isPending ? 'Exporting…' : isPhone ? 'Excel' : 'Export Excel'}
           </Button>
           <LinkButton to="/employees/new">
             <UserPlus aria-hidden />

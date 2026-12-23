@@ -57,6 +57,8 @@ export const registerRules: Rules = {
   ),
 }
 
+export const profileRules: Rules = { fullName: registerRules.fullName }
+
 const detailRules: Rules = {
   fullName: all(required('Enter a name.'), atMost(200)),
   employeeCode: all(required('Enter an employee code.'), atMost(20)),
