@@ -12,7 +12,7 @@ Each app has its own Render Blueprint (`frontend/render.yaml`, `backend/render.y
 
 ## First-time setup
 
-**1. Database.** In Neon, create a project in the Singapore region. Copy the connection details with connection pooling turned **off**, because migrations need a direct connection.
+**1. Database.** In Neon, create a project in AWS US East 1 (Virginia), the area `backend/render.yaml` uses. To use another area, change both; neither can be moved later. Copy the connection details with connection pooling turned **off**, because migrations need a direct connection.
 
 **2. API.** In Render, choose New → Blueprint, select the repository and set the Blueprint Path to `backend/render.yaml`. Fill in:
 

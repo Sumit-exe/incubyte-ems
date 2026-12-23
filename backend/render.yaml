@@ -4,7 +4,7 @@ services:
     name: acme-ems-api
     runtime: docker
     plan: free
-    region: singapore # keep in the same area as the database
+    region: virginia # same area as the Neon database (us-east-1)
     rootDir: backend # only changes in this folder trigger a deploy
     autoDeployTrigger: checksPass
     healthCheckPath: /api/health/liveness
