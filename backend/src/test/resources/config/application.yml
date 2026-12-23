@@ -2,14 +2,16 @@
 spring:
   config:
     import: ""
-  datasource:
-    url: "" # supplied by Testcontainers
-    username: ""
-    password: ""
 app:
+  database: # replaced by PostgresTestConfiguration
+    url: jdbc:postgresql://replaced/replaced
+    username: replaced
+    password: replaced
   cors:
     allowed-origins: http://localhost:5180
   security:
     jwt-secret: test-only-secret-test-only-secret
     hr-username: test-hr
     hr-password: test-only-password
+  seed:
+    on-start: false

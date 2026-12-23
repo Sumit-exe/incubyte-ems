@@ -21,7 +21,7 @@ flowchart LR
 
 | | Frontend | Backend |
 |---|---|---|
-| Stack | React, Vite, TypeScript, Tailwind, shadcn/ui, TanStack Query, Recharts | Java 21, Spring Boot, Maven Wrapper, Spring Data JPA, Flyway |
+| Stack | React, Vite, TypeScript, Tailwind, shadcn/ui, TanStack Query, Recharts | Java 21, Spring Boot, WebFlux on Netty, Spring Data R2DBC, Spring Security, Flyway, Maven Wrapper |
 | Settings | `frontend/.env` | `backend/.env`, read by `application.yml` |
 | Local container | `frontend/docker-compose.yml` | `backend/docker-compose.yml` (database) |
 | Deploys as | Static site | Docker image |
@@ -29,19 +29,44 @@ flowchart LR
 
 ## Backend structure
 
-Packages follow features, not technical layers, so one feature can be read in one place.
+Packages follow layers. Each layer calls only the ones below it.
 
 ```
 com.acme.ems
-├── employee    directory, record, CSV export
-├── salary      history, "current salary" rule
-├── insights    dashboard figures; attention lists to come
-├── reference   countries, currencies, departments, levels
-├── account     registration, approval, login, token checks
-└── common      error format, clock
+├── controller      HTTP only: paths, status codes, input checks
+├── dto             request and response bodies, separate from stored data
+├── service         interfaces for each use case
+│   ├── impl        their implementations; transactions start here
+│   └── rule        one class per salary rule
+├── repository      all SQL
+├── entity          one record per table
+├── model           values and logic that need no framework, such as SalaryHistory
+├── enums
+├── security        tokens, password hashing, who is signed in
+├── config          Spring setup and typed settings
+├── exception       errors and how they become responses
+├── startup         creates the HR Manager; loads sample employees
+└── util
 ```
 
-Within a feature, the controller handles HTTP, the service holds rules, and the repository holds SQL. Insights bypass JPA entities and use SQL directly, because they return aggregates rather than objects.
+Patterns are used where they remove a real problem:
+
+| Pattern | Where | Why |
+|---|---|---|
+| Strategy | `service/rule` | A new salary rule is a new class; existing ones stay untouched |
+| Repository | `repository` | Services never see SQL |
+| Interface and implementation | `service`, `service/impl` | Controllers depend on what a service does, not how |
+| Value objects | `SalaryHistory`, `EmploymentPeriod` | Date rules live in one place and are tested without Spring |
+
+## Handling requests without blocking
+
+The API runs on Spring WebFlux and Netty. A few threads serve every request and never wait: while a query runs, the thread does other work. Queries use R2DBC, the non-blocking counterpart of JDBC.
+
+- **Password hashing** is slow on purpose, so it runs on a separate thread pool.
+- **Flyway** needs JDBC. It runs once at startup, before requests are accepted. Both drivers read the same `SPRING_DATASOURCE_URL`.
+- **Tests run with BlockHound**, which fails a request that blocks one of the serving threads.
+- **Salary changes lock the employee's row**, so two simultaneous changes cannot both pass the rules.
+- **Lost connections** are replaced without failing the request, for example after a database restart.
 
 ## Data model
 
@@ -128,12 +153,13 @@ sequenceDiagram
     participant DB
     HR->>UI: Enter amount, date, reason
     UI->>API: POST /employees/42/salaries
-    API->>API: Validate amount, date, employee is active
+    API->>DB: Lock employee, read history
+    API->>API: Check amount, date, employment
     alt invalid
         API-->>UI: 400 with field messages
     else valid
         API->>DB: Insert salary_record
-        API-->>UI: 201 new record
+        API-->>UI: 201 updated history
         UI->>API: Refetch employee and insights
     end
 ```
@@ -143,10 +169,11 @@ sequenceDiagram
 - Registering creates a waiting account. Only the HR Manager can approve it.
 - The HR Manager's own account comes from environment variables at startup, and cannot be locked out from the screen.
 - Passwords are stored as BCrypt hashes. A failed login does not reveal whether the account exists.
+- Every request except health, registration and login needs a token. Its signature (HS256), expiry, issuer and audience are all checked.
 - The account is looked up on every request, so removing access works at once, even for a token already issued.
 - **Not covered:** login attempts are not limited. A public deployment with real data would need that first.
 - `.env` files are ignored by git; only `.env.example` is committed.
 - CORS allows only the configured frontend origin.
 - Salary amounts are never written to logs.
 - Planned with CSV export: cells starting with `=`, `+`, `-` or `@` are escaped so Excel does not run them as formulas.
-- All seeded people (planned) are synthetic.
+- All seeded people are synthetic.

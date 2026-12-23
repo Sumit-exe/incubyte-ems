@@ -9,6 +9,7 @@ The project is built with Claude Code. This log records the prompts that shaped 
 | Backend steps 2 and 3 | "Yes, start" | AI wrote the scaffold, schema, salary rules and tests. |
 | Deployment | "How are we going to deploy this project? Let's do that first so we can keep pushing features later." | AI compared free hosting limits, proposed Render and Neon, and tested both production images locally. |
 | Accounts and screens | "Build a proper login and register flow, then a landing page, a dashboard and basic employee salary CRUD." | Asked who may register, the human decision was: anyone can, but the HR Manager grants access. AI built the API, screens and tests. |
+| Reactive backend | "Make the service reactive on Netty, with a layered folder structure, SOLID, optimised queries, JWT validation and Spring Security." | Human decision. AI rewrote the backend without changing the API, and recorded in the trade-offs that this size of system does not need it. |
 
 ## Changed along the way
 
@@ -16,3 +17,5 @@ The project is built with Claude Code. This log records the prompts that shaped 
 - **Same-date raises.** The first design let any later entry on a date replace the earlier one. While writing the rules this looked like a way to lose a raise unnoticed, so only a correction may now do it.
 - **Order of work.** AI started on the seed script; the person stopped it and asked for accounts and basic screens first.
 - **Found by using the app.** Tests passed, but a browser check showed link buttons without borders and a table that stretched the page on phones. Both were fixed.
+- **Found by testing the reactive version.** BlockHound caught a library reading a file on a serving thread while adding an employee. Dropping the database's connections on purpose made the next two requests fail. Both were fixed, and tests now cover them.
+- **An index that was not used.** The search index only worked after database maintenance had run, because new entries were queued. The query plan showed it, and the queue was turned off.

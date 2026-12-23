@@ -27,7 +27,8 @@ services:
         generateValue: true
       - key: APP_HR_USERNAME
         value: hr.manager
-      - key: APP_SEED_ENABLED
-        value: "true"
+      # Set to "true" for one deploy to load 10,000 synthetic employees into an empty database.
+      - key: APP_SEED_ON_START
+        value: "false"
       - key: APP_REPORTING_CURRENCY
         value: USD

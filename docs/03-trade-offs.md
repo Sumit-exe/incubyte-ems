@@ -12,6 +12,16 @@ Median pay is central to the product, and PostgreSQL computes it natively with `
 **Cost:** a database server to run locally and host.
 **Revisit if:** the product became a single-machine tool.
 
+### Reactive rather than one thread per request
+**Decided: WebFlux on Netty with R2DBC**, as a deliberate technical choice. A small server can keep many requests open while the database works, and the dashboard runs its queries at the same time.
+**Cost:** code is harder to read and debug, there is no JPA, and one blocking call can stall everyone, so tests check for that. With one to a few users, ordinary Spring MVC with virtual threads would perform as well and be simpler.
+**Revisit if:** the team maintaining this is not used to reactive code.
+
+### Packages by layer rather than by feature
+Controllers, services and repositories are where most Spring developers expect them.
+**Cost:** a change to one feature touches several packages.
+**Revisit if:** the number of features makes the layers hard to navigate.
+
 ### Append-only salary history rather than a salary column
 "How did they get there?" cannot be answered if raises overwrite the old value.
 **Cost:** every read of current pay must find the latest effective record.
