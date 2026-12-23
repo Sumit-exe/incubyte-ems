@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api } from '@/lib/api'
 import { date } from '@/lib/format'
+import { notify } from '@/lib/notify'
 import type { User } from '@/lib/types'
 
 const STATUS: Record<User['status'], string> = { PENDING: 'Waiting', ACTIVE: 'Has access', REVOKED: 'No access' }
@@ -16,7 +17,10 @@ export function Access() {
   const users = useQuery({ queryKey: ['users'], queryFn: api.users })
   const change = useMutation({
     mutationFn: ({ id, allowed }: { id: number; allowed: boolean }) => api.setAccess(id, allowed),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+    onSuccess: (user) => {
+      notify.success(user.status === 'ACTIVE' ? `${user.fullName} now has access` : `${user.fullName} has no access`)
+      return queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
   })
 
   const waitingFirst = users.data?.toSorted(
@@ -43,7 +47,7 @@ export function Access() {
           People with access can see and change every salary. Removing access takes effect immediately.
         </p>
       </div>
-      <Problem error={users.error ?? change.error} />
+      <Problem error={users.error} />
       {!waitingFirst && !users.error && <Skeleton className="h-60" />}
       {waitingFirst && (
         <div className="rounded-xl border bg-background">

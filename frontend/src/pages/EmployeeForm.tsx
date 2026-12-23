@@ -1,17 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { toast } from 'sonner'
 import { SelectField, TextField } from '@/components/Field'
 import { Problem } from '@/components/Problem'
 import { LinkButton } from '@/components/LinkButton'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { api, ApiError, formValues } from '@/lib/api'
+import { api } from '@/lib/api'
 import type { FormValues } from '@/lib/api'
 import { toOptions } from '@/lib/format'
+import { notify } from '@/lib/notify'
 import type { Employee } from '@/lib/types'
+import { useForm } from '@/lib/useForm'
 import { useReference } from '@/lib/useReference'
+import { editRules, hireRules } from '@/lib/validation'
 
 export function AddEmployee() {
   return <EmployeeForm />
@@ -36,11 +38,11 @@ function EmployeeForm({ employee }: { employee?: Employee }) {
       employee ? api.updateEmployee(String(employee.id), values) : api.hire(values),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries()
-      toast.success(employee ? 'Changes saved' : `${saved.fullName} added`)
+      notify.success(employee ? `Changes to ${saved.fullName} saved` : `${saved.fullName} added`)
       navigate(`/employees/${saved.id}`)
     },
   })
-  const errors = save.error instanceof ApiError ? save.error.fields : {}
+  const { errors, formProps } = useForm(employee ? editRules(employee.hireDate) : hireRules, save.mutate)
 
   // The choices must be there first, or a saved value would not be selected.
   if (countries.length === 0) return <Skeleton className="h-96" />
@@ -48,15 +50,7 @@ function EmployeeForm({ employee }: { employee?: Employee }) {
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-2xl font-semibold">{employee ? `Edit ${employee.fullName}` : 'Add employee'}</h1>
-      <form
-        noValidate
-        className="mt-6 grid gap-6 rounded-xl border bg-background p-6"
-        onSubmit={(event) => {
-          event.preventDefault()
-          save.mutate(formValues(event.currentTarget))
-        }}
-      >
-        <Problem error={save.error} />
+      <form className="mt-6 grid gap-6 rounded-xl border bg-background p-6" {...formProps}>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Full name" name="fullName" defaultValue={employee?.fullName} errors={errors} />
           <TextField label="Employee code" name="employeeCode" defaultValue={employee?.employeeCode} errors={errors} />

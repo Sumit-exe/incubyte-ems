@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { toast } from 'sonner'
 import { SelectField, TextField } from '@/components/Field'
 import { Problem } from '@/components/Problem'
 import { Badge } from '@/components/ui/badge'
@@ -10,11 +9,14 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { api, ApiError, formValues } from '@/lib/api'
+import { api } from '@/lib/api'
 import type { FormValues } from '@/lib/api'
 import { date, money, REASONS, toOptions } from '@/lib/format'
+import { notify } from '@/lib/notify'
 import type { Employee, SalaryEntry } from '@/lib/types'
+import { useForm } from '@/lib/useForm'
 import { useReference } from '@/lib/useReference'
+import { salaryRules } from '@/lib/validation'
 
 const STATES: Record<SalaryEntry['state'], string> = {
   CURRENT: 'Current',
@@ -129,28 +131,20 @@ function ChangeSalary({ person, currency, onDone }: { person: Employee; currency
     mutationFn: (values: FormValues) => api.changeSalary(String(person.id), values),
     onSuccess: async () => {
       await queryClient.invalidateQueries()
-      toast.success('Salary change saved')
+      notify.success(`Salary change for ${person.fullName} saved`)
       onDone()
     },
   })
-  const errors = save.error instanceof ApiError ? save.error.fields : {}
+  const { errors, formProps } = useForm(salaryRules(person.hireDate, person.terminationDate), save.mutate)
 
   return (
-    <form
-      noValidate
-      className="grid gap-4"
-      onSubmit={(event) => {
-        event.preventDefault()
-        save.mutate(formValues(event.currentTarget))
-      }}
-    >
+    <form className="grid gap-4" {...formProps}>
       <DialogHeader>
         <DialogTitle>Change salary for {person.fullName}</DialogTitle>
         <DialogDescription>
           This adds an entry to the history. To fix a mistake, use the same date and the reason Correction.
         </DialogDescription>
       </DialogHeader>
-      <Problem error={save.error} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="New yearly salary" name="annualAmount" type="number" min="0" step="0.01" errors={errors} />
         <SelectField

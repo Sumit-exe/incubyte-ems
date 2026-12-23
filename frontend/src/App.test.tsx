@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { toast } from 'sonner'
 import { App } from './App'
 import { saveSession } from './lib/session'
 import type { User } from './lib/types'
@@ -82,6 +83,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  toast.dismiss()
   sessionStorage.clear()
   vi.unstubAllGlobals()
 })
@@ -117,6 +119,8 @@ test('a protected page asks for sign in, then opens', async () => {
 test('signing in explains that the account is still waiting', async () => {
   replies['POST /auth/login'] = { status: 403, body: { detail: 'Your account is waiting for approval.' } }
   open('/login')
+  type('Email or username', 'asha@example.com')
+  type('Password', 'correct horse')
   click('Sign in')
 
   expect((await screen.findByRole('alert')).textContent).toContain('waiting for approval')
@@ -128,6 +132,7 @@ test('registering tells the person to wait for approval', async () => {
   type('Full name', 'Asha Rao')
   type('Work email', 'asha@example.com')
   type('Password', 'correct horse')
+  type('Confirm password', 'correct horse')
   click('Request access')
 
   expect(await screen.findByText('Request sent')).toBeTruthy()
@@ -181,7 +186,14 @@ test('adding an employee suggests the local currency and shows errors by field',
   }
   open('/employees/new', asha)
   fireEvent.change(await screen.findByLabelText('Country'), { target: { value: 'GB' } })
+  type('Full name', 'Cara Lee')
   type('Employee code', 'E7')
+  type('Email', 'cara@acme.example')
+  type('Job title', 'Analyst')
+  type('Department', 'Sales')
+  type('Level', 'L2')
+  type('Hire date', '2024-01-10')
+  type('Starting yearly salary', '50000')
   click('Add employee')
 
   expect(await screen.findByText('Another employee already has this code.')).toBeTruthy()
@@ -204,4 +216,47 @@ test('changing a salary sends the new entry', async () => {
       reason: 'MERIT',
     }),
   )
+})
+
+test('an incomplete form is not sent, and says what is missing', async () => {
+  open('/register')
+  type('Password', 'short')
+  type('Confirm password', 'different')
+  click('Request access')
+
+  expect(screen.getByText('Enter your name.')).toBeTruthy()
+  expect(screen.getByText('Use at least 10 characters.')).toBeTruthy()
+  expect(screen.getByText('The passwords do not match.')).toBeTruthy()
+  expect(await screen.findByText('Check the highlighted fields.')).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByLabelText('Full name'))
+  expect(sent('POST', '/auth/register')).toBeUndefined()
+
+  type('Full name', 'Asha Rao')
+  expect(screen.queryByText('Enter your name.')).toBeNull()
+  expect(screen.getByText('Use at least 10 characters.')).toBeTruthy()
+})
+
+test('signing out asks first', async () => {
+  open('/dashboard', asha)
+  click('Sign out')
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(sessionStorage.length).toBe(1)
+
+  click('Sign out')
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Sign out' }))
+
+  expect(await screen.findByLabelText('Password')).toBeTruthy()
+  expect(await screen.findByText('Signed out')).toBeTruthy()
+  expect(sessionStorage.length).toBe(0)
+})
+
+test('a failed save is announced', async () => {
+  replies['GET /users'] = { body: [admin, { ...asha, status: 'PENDING' }] }
+  replies['PUT /users/2/access'] = { status: 500, body: {} }
+  open('/access', admin)
+  fireEvent.click(await screen.findByRole('button', { name: 'Approve Asha Rao' }))
+
+  expect(await screen.findByText('Something went wrong. Try again in a moment.')).toBeTruthy()
 })

@@ -9,11 +9,14 @@ export class ApiError extends Error {
   status: number
   /** Messages by field name, for showing next to inputs. */
   fields: Record<string, string>
+  /** The server stopped accepting this session. */
+  sessionEnded: boolean
 
-  constructor(status: number, message: string, fields: Record<string, string> = {}) {
+  constructor(status: number, message: string, fields: Record<string, string> = {}, sessionEnded = false) {
     super(message)
     this.status = status
     this.fields = fields
+    this.sessionEnded = sessionEnded
   }
 }
 
@@ -35,20 +38,23 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
   }
   if (response.ok) return (await response.json()) as T
 
-  if (response.status === 401 && token) window.dispatchEvent(new Event(SESSION_ENDED))
+  const sessionEnded = response.status === 401 && token !== undefined
+  if (sessionEnded) window.dispatchEvent(new Event(SESSION_ENDED))
   const problem = await response.json().catch(() => ({}))
   throw new ApiError(
     response.status,
     problem.detail ?? 'Something went wrong. Try again in a moment.',
     problem.errors,
+    sessionEnded,
   )
 }
 
-export type FormValues = Record<string, FormDataEntryValue | null>
+export type FormValues = Record<string, string | null>
 
 export const api = {
   login: (values: FormValues) => request<Session>('/auth/login', 'POST', values),
-  register: (values: FormValues) => request<User>('/auth/register', 'POST', values),
+  register: ({ fullName, email, password }: FormValues) =>
+    request<User>('/auth/register', 'POST', { fullName, email, password }),
 
   users: () => request<User[]>('/users'),
   setAccess: (id: number, allowed: boolean) => request<User>(`/users/${id}/access`, 'PUT', { allowed }),
@@ -64,9 +70,4 @@ export const api = {
   salaries: (id: string) => request<SalaryEntry[]>(`/employees/${id}/salaries`),
   changeSalary: (id: string, values: FormValues) =>
     request<SalaryEntry[]>(`/employees/${id}/salaries`, 'POST', values),
-}
-
-/** Reads a form; empty inputs become null, so optional dates can be cleared. */
-export function formValues(form: HTMLFormElement): FormValues {
-  return Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, value === '' ? null : value]))
 }

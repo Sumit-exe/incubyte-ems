@@ -4,27 +4,22 @@ import { AuthLayout } from '@/components/AuthLayout'
 import { TextField } from '@/components/Field'
 import { Problem } from '@/components/Problem'
 import { Button } from '@/components/ui/button'
-import { api, ApiError, formValues } from '@/lib/api'
+import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
+import { useForm } from '@/lib/useForm'
+import { loginRules } from '@/lib/validation'
 
 export function Login() {
   const { user, signIn } = useAuth()
   const from = (useLocation().state as { from?: string } | null)?.from
   const login = useMutation({ mutationFn: api.login, onSuccess: signIn })
-  const errors = login.error instanceof ApiError ? login.error.fields : {}
+  const { errors, formProps } = useForm(loginRules, login.mutate)
 
   if (user) return <Navigate to={from ?? '/dashboard'} replace />
 
   return (
     <AuthLayout title="Sign in" intro="Use the account the HR Manager approved.">
-      <form
-        noValidate
-        className="grid gap-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          login.mutate(formValues(event.currentTarget))
-        }}
-      >
+      <form className="grid gap-4" {...formProps}>
         <Problem error={login.error} />
         <TextField label="Email or username" name="username" autoComplete="username" autoFocus errors={errors} />
         <TextField label="Password" name="password" type="password" autoComplete="current-password" errors={errors} />

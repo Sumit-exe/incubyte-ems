@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { SESSION_ENDED } from './api'
+import { notify } from './notify'
 import { loadSession, saveSession } from './session'
 import type { Session } from './session'
 import type { User } from './types'
@@ -21,17 +22,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   function signIn(session: Session) {
     saveSession(session)
     setUser(session.user)
+    notify.success(`Signed in as ${session.user.fullName}`)
   }
 
-  function signOut() {
+  function endSession() {
     saveSession(null)
     setUser(null)
     queryClient.clear() // the next person must not see this one's data
   }
 
+  function signOut() {
+    endSession()
+    notify.success('Signed out')
+  }
+
   useEffect(() => {
-    window.addEventListener(SESSION_ENDED, signOut)
-    return () => window.removeEventListener(SESSION_ENDED, signOut)
+    function onSessionEnded() {
+      endSession()
+      notify.sessionEnded()
+    }
+    window.addEventListener(SESSION_ENDED, onSessionEnded)
+    return () => window.removeEventListener(SESSION_ENDED, onSessionEnded)
   })
 
   return <AuthContext value={{ user, signIn, signOut }}>{children}</AuthContext>

@@ -2,14 +2,19 @@ import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { AuthLayout } from '@/components/AuthLayout'
 import { TextField } from '@/components/Field'
-import { Problem } from '@/components/Problem'
 import { LinkButton } from '@/components/LinkButton'
 import { Button } from '@/components/ui/button'
-import { api, ApiError, formValues } from '@/lib/api'
+import { api } from '@/lib/api'
+import { notify } from '@/lib/notify'
+import { useForm } from '@/lib/useForm'
+import { registerRules } from '@/lib/validation'
 
 export function Register() {
-  const register = useMutation({ mutationFn: api.register })
-  const errors = register.error instanceof ApiError ? register.error.fields : {}
+  const register = useMutation({
+    mutationFn: api.register,
+    onSuccess: () => notify.success('Request sent to the HR Manager'),
+  })
+  const { errors, formProps } = useForm(registerRules, register.mutate)
 
   if (register.isSuccess) {
     return (
@@ -26,15 +31,7 @@ export function Register() {
 
   return (
     <AuthLayout title="Request access" intro="The HR Manager approves each account before it can be used.">
-      <form
-        noValidate
-        className="grid gap-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          register.mutate(formValues(event.currentTarget))
-        }}
-      >
-        <Problem error={register.error} />
+      <form className="grid gap-4" {...formProps}>
         <TextField label="Full name" name="fullName" autoComplete="name" autoFocus errors={errors} />
         <TextField label="Work email" name="email" type="email" autoComplete="email" errors={errors} />
         <TextField
@@ -43,6 +40,13 @@ export function Register() {
           type="password"
           autoComplete="new-password"
           hint="At least 10 characters."
+          errors={errors}
+        />
+        <TextField
+          label="Confirm password"
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
           errors={errors}
         />
         <Button type="submit" size="lg" disabled={register.isPending}>

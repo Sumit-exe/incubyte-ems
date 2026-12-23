@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
@@ -9,6 +11,7 @@ import { useAuth } from '@/lib/auth'
 export function AppLayout() {
   const { user, signOut } = useAuth()
   const location = useLocation()
+  const [signingOut, setSigningOut] = useState(false)
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
 
   return (
@@ -23,7 +26,7 @@ export function AppLayout() {
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="text-muted-foreground">{user.fullName}</span>
-            <Button variant="outline" size="sm" onClick={signOut}>
+            <Button variant="outline" size="sm" onClick={() => setSigningOut(true)}>
               Sign out
             </Button>
           </div>
@@ -32,6 +35,14 @@ export function AppLayout() {
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Outlet />
       </main>
+      <ConfirmDialog
+        open={signingOut}
+        title="Sign out?"
+        text="You will need your password to sign in again."
+        action="Sign out"
+        onConfirm={signOut}
+        onClose={() => setSigningOut(false)}
+      />
     </div>
   )
 }
