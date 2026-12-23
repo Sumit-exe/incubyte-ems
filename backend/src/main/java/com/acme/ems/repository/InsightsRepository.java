@@ -34,7 +34,9 @@ public class InsightsRepository {
                    coalesce(country_code, department, level) AS name,
                    count(*) AS employees,
                    coalesce(round(sum(usd), 2), 0) AS payroll_usd,
-                   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY usd)::numeric, 2) AS median_usd
+                   round(min(usd), 2) AS min_usd,
+                   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY usd)::numeric, 2) AS median_usd,
+                   round(max(usd), 2) AS max_usd
             FROM current_pay
             GROUP BY GROUPING SETS ((), (country_code), (department), (level))
             ORDER BY payroll_usd DESC, name

@@ -1,6 +1,8 @@
 package com.acme.ems.config;
 
 import io.r2dbc.spi.ConnectionFactoryOptions;
+import io.r2dbc.spi.Option;
+import java.time.Duration;
 import org.springframework.boot.r2dbc.autoconfigure.R2dbcConnectionDetails;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,6 +17,12 @@ import org.springframework.context.annotation.Configuration;
 class DatabaseConfig {
 
     private static final String JDBC_PREFIX = "jdbc:";
+
+    /** Named by the PostgreSQL driver, which is not on the compile path. */
+    private static final Option<Duration> STATEMENT_TIMEOUT = Option.valueOf("statementTimeout");
+
+    /** There are few connections, so a query that never ends would soon stop every other request. */
+    private static final Duration LONGEST_QUERY = Duration.ofSeconds(30);
 
     @Bean
     R2dbcConnectionDetails r2dbcConnectionDetails(DatabaseProperties database) {
@@ -32,6 +40,7 @@ class DatabaseConfig {
                 .mutate()
                 .option(ConnectionFactoryOptions.USER, database.username())
                 .option(ConnectionFactoryOptions.PASSWORD, database.password())
+                .option(STATEMENT_TIMEOUT, LONGEST_QUERY)
                 .build();
     }
 }

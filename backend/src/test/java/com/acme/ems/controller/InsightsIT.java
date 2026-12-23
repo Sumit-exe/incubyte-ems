@@ -35,6 +35,8 @@ class InsightsIT extends ApiTest {
         assertThat(JsonPath.<List<String>>read(summary, "$.byDepartment[*].name"))
                 .containsExactly("Sales", "Finance");
         assertThat(number(summary, "$.byDepartment[0].medianUsd")).isEqualTo(105_000);
+        assertThat(number(summary, "$.byDepartment[0].minUsd")).isEqualTo(100_000);
+        assertThat(number(summary, "$.byDepartment[0].maxUsd")).isEqualTo(110_000);
         assertThat(JsonPath.<List<String>>read(summary, "$.recentChanges[*].fullName"))
                 .containsExactly("A", "D", "C", "B", "A");
     }
