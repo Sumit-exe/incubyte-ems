@@ -13,14 +13,15 @@ Each step leaves something working and ends in one or more small commits. Tests 
 | 7 | Landing page and dashboard | Done |
 | 8 | Seed script: 10,000 employees with history | Done |
 | 9 | Reactive backend in layers, stricter token checks, faster queries | Done |
-| 10 | Insights: pay by role, outliers, long-unchanged salaries | |
-| 11 | CSV export | |
-| 12 | Measure what steps 10 and 11 add; the rest [is measured](04-performance.md) | |
-| 13 | README, demo video, final check of the live site | |
+| 10 | Phone layout, new tables, and actions to hire, raise, correct and leave | Done |
+| 11 | Insights: pay by role, outliers, long-unchanged salaries | |
+| 12 | CSV export | |
+| 13 | Measure what steps 11 and 12 add; the rest [is measured](04-performance.md) | |
+| 14 | Demo video, final check of the live site | |
 
 Deployment came before the features, so every step reaches the live site. The seed script moved after the screens, so the basic flows could be seen working first.
 
-If time runs short, cut from the end of step 11 backwards. Steps 12 and 13 stay.
+If time runs short, cut from the end of step 12 backwards. Steps 13 and 14 stay. Everything else that is missing is in [next steps](08-next-steps.md).
 
 ## Testing
 

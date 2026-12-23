@@ -21,7 +21,7 @@ flowchart LR
 
 | | Frontend | Backend |
 |---|---|---|
-| Stack | React, Vite, TypeScript, Tailwind, shadcn/ui, TanStack Query, Recharts | Java 21, Spring Boot, WebFlux on Netty, Spring Data R2DBC, Spring Security, Flyway, Maven Wrapper |
+| Stack | React, Vite, TypeScript, Tailwind, shadcn/ui, TanStack Query | Java 21, Spring Boot, WebFlux on Netty, Spring Data R2DBC, Spring Security, Flyway, Maven Wrapper |
 | Settings | `frontend/.env` | `backend/.env`, read by `application.yml` |
 | Local container | `frontend/docker-compose.yml` | `backend/docker-compose.yml` (database) |
 | Deploys as | Static site | Docker image |
@@ -67,6 +67,21 @@ The API runs on Spring WebFlux and Netty. A few threads serve every request and 
 - **Tests run with BlockHound**, which fails a request that blocks one of the serving threads.
 - **Salary changes lock the employee's row**, so two simultaneous changes cannot both pass the rules.
 - **Lost connections** are replaced without failing the request, for example after a database restart.
+
+## Website structure
+
+```
+src
+├── pages        one file per screen
+├── components   shared pieces: table, pagination, layout, footer
+│   ├── person   what can be done for one employee: raise, correct, leave
+│   └── ui       buttons, dialogs, menus and other basics
+└── lib          API calls, validation, salary calculations; no layout
+```
+
+- **Filters, sorting and the page number live in the address**, so a view can be bookmarked.
+- **Below 768 pixels** tables become cards, the navigation moves into a menu and filters into a dialog.
+- **A raise can be typed as a percentage or an amount.** The website works out the other one, and the API receives only the amount, so the stored salary is exactly what was shown.
 
 ## Data model
 
