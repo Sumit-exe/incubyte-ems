@@ -13,6 +13,7 @@ The API runs on free hosting, which stops idle services. It visits its own addre
 - **Hire, raise, correct, leave.** A raise can be a percentage or an amount, and can be scheduled. Salary history is never overwritten: a correction leaves the mistake visible.
 - **CSV export.** Everyone who matches the current filters, in a file that opens in Excel.
 - **Dashboard.** Payroll and its 12-month trend, median pay, headcount, and who joined or left, by country, department and level, in US dollars.
+- **Insights.** Typical pay for each role and level in a country, people paid more than 20% from their peers, and people with no salary change in 18 months.
 - **Light and dark mode.** Follows the device until someone chooses.
 
 ## Built with

@@ -12,6 +12,7 @@ The project is built with Claude Code. This log records the prompts that shaped 
 | Reactive backend | "Make the service reactive on Netty, with a layered folder structure, SOLID, optimised queries, JWT validation and Spring Security." | Human decision. AI rewrote the backend without changing the API, and recorded in the trade-offs that this size of system does not need it. |
 | Website upgrade | "Make the UI responsive for mobile, upgrade the tables and pagination, add salary update, hike and hire, a footer and a README." | AI redesigned the screens on the existing API and checked them in a browser at phone, tablet and desktop sizes. |
 | Dashboard and export | "Add a keep-alive ping, a dark mode toggle and CSV export, and make the dashboard and landing page nicer with extra details." | AI added a 12-month trend, pay by level, and the export, and checked both colour modes in a browser. |
+| Insights | "Start insights" | AI built the three lists promised in the requirements, and compared the figures with a separate calculation over all 10,000 people. |
 
 ## Changed along the way
 
@@ -22,3 +23,4 @@ The project is built with Claude Code. This log records the prompts that shaped 
 - **Found by testing the reactive version.** BlockHound caught a library reading a file on a serving thread while adding an employee. Dropping the database's connections on purpose made the next two requests fail. Both were fixed, and tests now cover them.
 - **A slow query found by measuring.** The first version of the payroll trend compared every salary with every date and took 200 ms. Adding up the changes in one pass gave the same figures in 82 ms.
 - **An index that was not used.** The search index only worked after database maintenance had run, because new entries were queued. The query plan showed it, and the queue was turned off.
+- **A query that never finished.** The list of people far from their peers passed its tests and was fast at first, then hung for minutes under repeated use and blocked every other request. PostgreSQL had switched to a general plan that worked out the medians again for every person. The query now fixes that order, a test forces the general plan, and no query may run longer than 30 seconds.
