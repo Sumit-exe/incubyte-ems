@@ -4,14 +4,16 @@ A web application that replaces ACME's salary spreadsheets. The HR Manager can l
 
 **Live:** [website](https://acme-ems-web.onrender.com) · [API health](https://acme-ems-api.onrender.com/api/health)
 
-The API runs on free hosting and sleeps when idle. The first visit can take a few minutes; the page says so while it waits.
+The API runs on free hosting, which stops idle services. It visits its own address every five minutes to stay awake. After a restart the first visit can still take a few minutes; the page says so while it waits.
 
 ## What it does
 
 - **Accounts.** Anyone can ask for an account. Nothing is visible until the HR Manager approves it.
 - **Directory.** Search, filter, sort and page through everyone, on a phone or a desktop.
 - **Hire, raise, correct, leave.** A raise can be a percentage or an amount, and can be scheduled. Salary history is never overwritten: a correction leaves the mistake visible.
-- **Dashboard.** Payroll, median pay and headcount, by country and department, in US dollars.
+- **CSV export.** Everyone who matches the current filters, in a file that opens in Excel.
+- **Dashboard.** Payroll and its 12-month trend, median pay, headcount, and who joined or left, by country, department and level, in US dollars.
+- **Light and dark mode.** Follows the device until someone chooses.
 
 ## Built with
 
