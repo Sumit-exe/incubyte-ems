@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router'
 import { ServerStatus } from '@/components/ServerStatus'
+import { Footer } from '@/components/Footer'
 import { LinkButton } from '@/components/LinkButton'
 import { useAuth } from '@/lib/auth'
 
@@ -29,18 +30,18 @@ export function Landing() {
   if (user) return <Navigate to="/dashboard" replace />
 
   return (
-    <div className="min-h-screen">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
+    <div className="flex min-h-dvh flex-col">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4 sm:px-6 sm:py-5">
         <span className="font-semibold">ACME Salaries</span>
         <LinkButton to="/login" variant="outline">
           Sign in
         </LinkButton>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6">
-        <section className="grid items-center gap-12 py-16 md:grid-cols-[1.2fr_1fr] md:py-24">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6">
+        <section className="grid items-center gap-10 py-10 md:grid-cols-[1.2fr_1fr] md:py-24">
           <div>
-            <h1 className="text-4xl leading-tight font-semibold tracking-tight text-balance md:text-5xl">
+            <h1 className="text-3xl leading-tight sm:text-4xl font-semibold tracking-tight text-balance md:text-5xl">
               Know what everyone is paid, and why
             </h1>
             <p className="mt-5 max-w-lg text-lg text-muted-foreground">
@@ -59,7 +60,7 @@ export function Landing() {
             </div>
           </div>
 
-          <figure className="rounded-2xl border bg-muted/40 p-6">
+          <figure className="rounded-2xl border bg-muted/40 p-5 sm:p-6">
             <figcaption className="text-sm text-muted-foreground">Example salary history</figcaption>
             <ol className="mt-4 grid gap-4">
               {EXAMPLE.map((entry, index) => (
@@ -86,6 +87,7 @@ export function Landing() {
           ))}
         </section>
       </main>
+      <Footer />
     </div>
   )
 }

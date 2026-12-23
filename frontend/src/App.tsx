@@ -3,7 +3,7 @@ import { AppLayout } from '@/components/AppLayout'
 import { useAuth } from '@/lib/auth'
 import { Access } from '@/pages/Access'
 import { Dashboard } from '@/pages/Dashboard'
-import { AddEmployee, EditEmployee } from '@/pages/EmployeeForm'
+import { EditEmployee, HireEmployee } from '@/pages/EmployeeForm'
 import { EmployeePage } from '@/pages/EmployeePage'
 import { Employees } from '@/pages/Employees'
 import { Landing } from '@/pages/Landing'
@@ -20,7 +20,7 @@ export function App() {
       <Route element={<AppLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/employees" element={<Employees />} />
-        <Route path="/employees/new" element={<AddEmployee />} />
+        <Route path="/employees/new" element={<HireEmployee />} />
         <Route path="/employees/:id" element={<EmployeePage />} />
         <Route path="/employees/:id/edit" element={<EditEmployee />} />
         {user?.role === 'ADMIN' && <Route path="/access" element={<Access />} />}

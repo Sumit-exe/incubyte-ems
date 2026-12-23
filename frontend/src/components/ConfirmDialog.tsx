@@ -19,7 +19,7 @@ export function ConfirmDialog({ open, title, text, action, onConfirm, onClose }:
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{text}</DialogDescription>
         </DialogHeader>
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-2 max-md:*:flex-1">
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
