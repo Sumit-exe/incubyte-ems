@@ -29,6 +29,8 @@ public class SalaryRecord {
     @Enumerated(EnumType.STRING)
     private SalaryReason reason;
 
+    private String createdBy;
+
     @CreationTimestamp
     private Instant createdAt;
 
@@ -36,12 +38,13 @@ public class SalaryRecord {
         // for JPA
     }
 
-    public SalaryRecord(Long employeeId, SalaryChange change) {
+    public SalaryRecord(Long employeeId, SalaryChange change, String createdBy) {
         this.employeeId = employeeId;
         this.annualAmount = change.annualAmount();
         this.currency = change.currency();
         this.effectiveDate = change.effectiveDate();
         this.reason = change.reason();
+        this.createdBy = createdBy;
     }
 
     public Long getId() {
@@ -66,6 +69,10 @@ public class SalaryRecord {
 
     public SalaryReason getReason() {
         return reason;
+    }
+
+    public String getCreatedBy() {
+        return createdBy;
     }
 
     public Instant getCreatedAt() {

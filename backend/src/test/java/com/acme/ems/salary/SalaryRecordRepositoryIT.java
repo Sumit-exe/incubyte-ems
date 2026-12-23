@@ -66,6 +66,6 @@ class SalaryRecordRepositoryIT {
 
     private SalaryRecord entry(String amount, String currency, LocalDate date, SalaryReason reason) {
         return new SalaryRecord(
-                employeeId, new SalaryChange(new BigDecimal(amount), currency, date, reason));
+                employeeId, new SalaryChange(new BigDecimal(amount), currency, date, reason), "hr");
     }
 }

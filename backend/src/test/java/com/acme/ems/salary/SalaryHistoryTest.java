@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.acme.ems.common.FieldException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -62,6 +63,21 @@ class SalaryHistoryTest {
 
         assertThat(history(starting, raise, correction).newestFirst())
                 .containsExactly(raise, correction, starting);
+    }
+
+    @Test
+    void labelsEachEntry() {
+        SalaryRecord correction = saved(3, "51000", HIRED, CORRECTION);
+        SalaryRecord scheduled = saved(4, "60000", RAISE.plusYears(1), MERIT);
+        SalaryHistory history = history(starting, raise, correction, scheduled);
+
+        assertThat(history.newestFirst())
+                .extracting(entry -> history.stateOf(entry, RAISE))
+                .containsExactly(
+                        SalaryHistory.State.SCHEDULED,
+                        SalaryHistory.State.CURRENT,
+                        SalaryHistory.State.PAST,
+                        SalaryHistory.State.REPLACED);
     }
 
     @Nested
@@ -145,7 +161,7 @@ class SalaryHistoryTest {
 
     private static void assertRejected(
             SalaryHistory history, SalaryChange change, EmploymentPeriod employment, String field) {
-        assertThatExceptionOfType(InvalidSalaryChangeException.class)
+        assertThatExceptionOfType(FieldException.class)
                 .isThrownBy(() -> history.checkCanAdd(change, employment))
                 .satisfies(e -> assertThat(e.getField()).isEqualTo(field));
     }
@@ -160,7 +176,7 @@ class SalaryHistoryTest {
 
     /** Ids normally come from the database, so tests set them directly. */
     private static SalaryRecord saved(long id, String amount, LocalDate date, SalaryReason reason) {
-        SalaryRecord entry = new SalaryRecord(1L, change(amount, date, reason));
+        SalaryRecord entry = new SalaryRecord(1L, change(amount, date, reason), "hr");
         ReflectionTestUtils.setField(entry, "id", id);
         return entry;
     }
