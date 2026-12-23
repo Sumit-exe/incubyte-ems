@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { Download, Search, SlidersHorizontal, UserPlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { DataTable } from '@/components/DataTable'
 import type { Column } from '@/components/DataTable'
 import { LinkButton } from '@/components/LinkButton'
@@ -22,6 +22,7 @@ import { notify } from '@/lib/notify'
 import { statusOf } from '@/lib/person'
 import { today } from '@/lib/salary'
 import type { Employee } from '@/lib/types'
+import { useAddressFilters } from '@/lib/useAddressFilters'
 import { useIsPhone } from '@/lib/useIsPhone'
 import { useReference } from '@/lib/useReference'
 
@@ -42,7 +43,7 @@ const SORTS: Option[] = [
 
 /** Filters live in the address, so a view can be bookmarked and the back button works. */
 export function Employees() {
-  const [params, setParams] = useSearchParams()
+  const { params, change, goToPage } = useAddressFilters()
   const { countryOptions, departments, levels, countryName } = useReference()
   const isPhone = useIsPhone()
   const employees = useQuery({
@@ -58,27 +59,6 @@ export function Employees() {
       notify.success('Employees exported')
     },
   })
-
-  /** An empty value removes the setting. Anything but a page change returns to the first page. */
-  function change(settings: Record<string, string>) {
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        next.delete('page')
-        for (const [name, value] of Object.entries(settings)) {
-          if (value) next.set(name, value)
-          else next.delete(name)
-        }
-        return next
-      },
-      { replace: true },
-    )
-  }
-
-  function goToPage(page: number) {
-    change({ page: page === 0 ? '' : String(page) })
-    window.scrollTo({ top: 0 })
-  }
 
   const filters: Filter[] = [
     { name: 'country', label: 'Country', options: countryOptions },

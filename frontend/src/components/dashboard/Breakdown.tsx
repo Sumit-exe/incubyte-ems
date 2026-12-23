@@ -19,8 +19,8 @@ export function Breakdown({ title, description, groups, filter, measure, nameOf 
   const all = groups.reduce((sum, group) => sum + group.payrollUsd, 0)
   const detail = (group: PayGroup) =>
     measure === 'medianUsd'
-      ? `${shortDollars(group.payrollUsd)} payroll`
-      : `${Math.round((group.payrollUsd / all) * 100)}% of payroll · median ${wholeDollars(group.medianUsd)}`
+      ? `${wholeDollars(group.minUsd)} to ${wholeDollars(group.maxUsd)}`
+      : `${Math.round((group.payrollUsd / all) * 100)}% of payroll · median ${wholeDollars(group.medianUsd)}, from ${shortDollars(group.minUsd)} to ${shortDollars(group.maxUsd)}`
 
   return (
     <Card>

@@ -6,6 +6,7 @@ import { Dashboard } from '@/pages/Dashboard'
 import { EditEmployee, HireEmployee } from '@/pages/EmployeeForm'
 import { EmployeePage } from '@/pages/EmployeePage'
 import { Employees } from '@/pages/Employees'
+import { Insights } from '@/pages/Insights'
 import { Landing } from '@/pages/Landing'
 import { Login } from '@/pages/Login'
 import { Register } from '@/pages/Register'
@@ -20,6 +21,7 @@ export function App() {
       <Route element={<AppLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/employees" element={<Employees />} />
+        <Route path="/insights/:view?" element={<Insights />} />
         <Route path="/employees/new" element={<HireEmployee />} />
         <Route path="/employees/:id" element={<EmployeePage />} />
         <Route path="/employees/:id/edit" element={<EditEmployee />} />

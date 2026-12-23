@@ -27,6 +27,7 @@ export function AppLayout() {
   const destinations: Destination[] = [
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/employees', label: 'Employees' },
+    { to: '/insights', label: 'Insights' },
   ]
   if (isAdmin) {
     const waiting = users.data?.filter((other) => other.status === 'PENDING').length

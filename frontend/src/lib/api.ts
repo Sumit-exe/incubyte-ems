@@ -1,6 +1,6 @@
 import { loadSession } from './session'
 import type { Session } from './session'
-import type { Employee, Page, Reference, SalaryEntry, Summary, User } from './types'
+import type { Employee, Page, PayOutlier, Reference, RolePay, SalaryEntry, Summary, UnchangedPay, User } from './types'
 
 /** Sent on window when the server no longer accepts the session. */
 export const SESSION_ENDED = 'ems:session-ended'
@@ -65,6 +65,9 @@ export const api = {
 
   reference: () => request<Reference>('/reference'),
   summary: () => request<Summary>('/insights/summary'),
+  rolePay: (country: string) => request<RolePay[]>(`/insights/roles?${new URLSearchParams({ country })}`),
+  outliers: (query: URLSearchParams) => request<Page<PayOutlier>>(`/insights/outliers?${query}`),
+  unchangedPay: (query: URLSearchParams) => request<Page<UnchangedPay>>(`/insights/unchanged?${query}`),
 
   employees: (query: URLSearchParams) => request<Page<Employee>>(`/employees?${query}`),
   /** Everyone who matches the filters, as a CSV file. */

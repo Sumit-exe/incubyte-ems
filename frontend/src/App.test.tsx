@@ -438,7 +438,7 @@ test('dark mode can be switched on and is remembered', () => {
 })
 
 test('the dashboard shows growth, and the trend can be read without a mouse', async () => {
-  const group = { employees: 2, payrollUsd: 110_000, medianUsd: 55_000 }
+  const group = { employees: 2, payrollUsd: 110_000, minUsd: 50_000, medianUsd: 55_000, maxUsd: 60_000 }
   replies['GET /insights/summary'] = {
     body: {
       totals: group,
@@ -466,4 +466,44 @@ test('the dashboard shows growth, and the trend can be read without a mouse', as
 
   click('Show table')
   expect(within(screen.getByRole('table', { name: 'Payroll by month' })).getAllByRole('row')).toHaveLength(4)
+})
+
+const role = { jobTitle: 'Analyst', level: 'L2', employees: 6, currency: 'GBP', minimum: 40000, median: 50000, maximum: 90000 }
+
+test('typical pay shows the range for the chosen job title and country', async () => {
+  replies['GET /insights/roles'] = { body: [role, { ...role, jobTitle: 'Designer', median: 61000 }] }
+  open('/insights?country=GB&role=Designer', admin)
+
+  expect(await screen.findByText('Designer, United Kingdom')).toBeTruthy()
+  expect(screen.getByText('£40,000 to £90,000')).toBeTruthy()
+  expect(sent('GET', '/insights/roles?country=GB')).toBeTruthy()
+
+  click('Analyst')
+  expect(await screen.findByText('Analyst, United Kingdom')).toBeTruthy()
+})
+
+test('people far from their peers can be narrowed to one side, and open their own page', async () => {
+  const outlier = {
+    ...employee,
+    employeeId: 7,
+    peerMedian: 80000,
+    peers: 12,
+    differencePercent: -37.5,
+  }
+  replies['GET /insights/outliers'] = { body: { items: [outlier], total: 1, page: 0, size: 25 } }
+  open('/insights/peers', admin)
+
+  expect(await screen.findByText('37.5% below')).toBeTruthy()
+  expect(screen.getByText('£80,000')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Ben Hall' }).getAttribute('href')).toBe('/employees/7')
+
+  type('Compared with peers', 'BELOW')
+  await waitFor(() => expect(sent('GET', '/insights/outliers?position=BELOW')).toBeTruthy())
+})
+
+test('the list of unchanged salaries says so when it is empty', async () => {
+  replies['GET /insights/unchanged'] = { body: { items: [], total: 0, page: 0, size: 25 } }
+  open('/insights/unchanged', admin)
+
+  expect(await screen.findByText('Everyone has had a salary change in the last 18 months.')).toBeTruthy()
 })
