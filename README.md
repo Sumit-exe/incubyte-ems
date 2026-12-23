@@ -30,7 +30,19 @@ The API runs on free hosting, which stops idle services. It visits its own addre
 
 ## Run it locally
 
-You need Docker, Java 21 and Node.js 24. Use three terminals, each starting in the project folder.
+You need only Docker. In the project folder:
+
+```sh
+docker compose up --build
+```
+
+The first start takes a few minutes. Then open http://localhost:5180 and choose **Sign in with the demo account**. 10,000 synthetic employees are loaded shortly after the first start.
+
+`Ctrl+C` stops it. `docker compose down -v` also **deletes its data**. If port 8080 or 5180 is in use, set `API_PORT` or `WEB_PORT` first and build again.
+
+## Develop it locally
+
+This way changes to the code show up faster. You also need Java 21 and Node.js 24. Use three terminals, each starting in the project folder. Stop the command above first, because both use the same ports.
 
 **1. Database**
 

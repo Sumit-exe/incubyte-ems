@@ -45,6 +45,7 @@ com.acme.ems
 ├── security        tokens, password hashing, who is signed in
 ├── config          Spring setup and typed settings
 ├── exception       errors and how they become responses
+├── monitoring      counts unexpected errors for the check from outside
 ├── startup         creates the HR Manager; loads sample employees
 └── util
 ```
@@ -138,7 +139,7 @@ Money is `NUMERIC` in the database and `BigDecimal` in Java, never floating poin
 
 ## API
 
-All paths start with `/api`. Everything except health, registration and login requires a token.
+All paths start with `/api`. Everything except health, status, registration and login requires a token. `GET /status` returns only the number of unexpected errors in the last hour.
 
 | Method and path | Purpose |
 |---|---|
@@ -186,7 +187,7 @@ sequenceDiagram
 - Registering creates a waiting account. Only the HR Manager can approve it.
 - The HR Manager's own account comes from environment variables at startup, and cannot be locked out from the screen.
 - Passwords are stored as BCrypt hashes. A failed login does not reveal whether the account exists.
-- Every request except health, registration and login needs a token. Its signature (HS256), expiry, issuer and audience are all checked.
+- Every request except health, status, registration and login needs a token. Its signature (HS256), expiry, issuer and audience are all checked.
 - The account is looked up on every request, so removing access works at once, even for a token already issued.
 - **Not covered:** login attempts are not limited. A public deployment with real data would need that first.
 - `.env` files are ignored by git; only `.env.example` is committed.

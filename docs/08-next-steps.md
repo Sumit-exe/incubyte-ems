@@ -36,5 +36,3 @@ What the product does not do yet. Items 1 and 2 come first.
 |---|---|---|
 | Browser tests of the main flows in GitHub Actions | These were checked by hand | Medium |
 | API reference generated from the code | Easier for a reviewer to explore | Small |
-| One command that starts everything for a reviewer | Setup takes three terminals | Small |
-| Error and uptime alerts | Nobody is told when the live site fails | Small |

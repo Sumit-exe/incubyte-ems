@@ -19,7 +19,7 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
 import org.springframework.security.web.server.savedrequest.NoOpServerRequestCache;
 
-/** Everything needs a valid token, except signing in, registering and the health check. */
+/** Everything needs a valid token, except signing in, registering, and the health and status checks. */
 @Configuration
 @EnableWebFluxSecurity
 class SecurityConfig {
@@ -38,7 +38,7 @@ class SecurityConfig {
                 .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
                 .requestCache(cache -> cache.requestCache(NoOpServerRequestCache.getInstance()))
                 .authorizeExchange(requests -> requests
-                        .pathMatchers(HttpMethod.GET, "/api/health/**").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/health/**", "/api/status").permitAll()
                         .pathMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                         .pathMatchers("/api/users/**").hasRole(Role.ADMIN.name())
                         .anyExchange().authenticated())

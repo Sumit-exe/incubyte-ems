@@ -33,8 +33,23 @@ The site should now say "Connected".
 **5. Staying awake** needs no setup. Render stops a free service after 15 minutes without outside traffic, so the API requests its own public address every 5 minutes. Render provides that address as `RENDER_EXTERNAL_URL`; without it, as on a developer's computer, nothing is sent. The log says "Keeping the API awake" at startup.
 
 - It uses `/api/health/liveness`, which does not query the database, so Neon can still sleep.
-- It cannot wake an API that has already stopped. For that, and to be told about failures, add the same address to an uptime monitor such as UptimeRobot.
+- It cannot wake an API that has already stopped. The check below does that within about half an hour.
 - One always-on service fits Render's 750 free hours a month; two do not.
+
+## Alerts
+
+The [Live site](../.github/workflows/live-site.yml) workflow checks the site every 30 minutes and needs no setup. It opens a GitHub issue, assigned to the repository owner, when:
+
+- the website does not open;
+- the API or its database is down;
+- the API had an unexpected error in the last hour. The details are in its Render log.
+
+There is one issue per incident, and it closes by itself on recovery. GitHub emails the owner if email notifications are on.
+
+- **The addresses** are in the workflow file. Change them if the site moves.
+- **It is not instant.** GitHub can start scheduled runs late, and pauses them after 60 days without activity in the repository.
+- **It wakes the database.** That is why it does not run more often: Neon's free compute hours are limited.
+- **The count starts again** when the API restarts.
 
 ## Signing in
 

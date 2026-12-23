@@ -1,0 +1,24 @@
+name: Live site
+# Opens an issue when the live site has a problem, which emails the owner once, and closes it on recovery.
+on:
+  schedule:
+    - cron: "13,43 * * * *" # each check wakes the database, so not more often than needed
+  workflow_dispatch: # allows a manual run
+permissions:
+  contents: read
+  issues: write
+concurrency: live-site # two runs at once could open two issues
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WEB_URL: https://acme-ems-web.onrender.com
+      API_URL: https://acme-ems-api.onrender.com/api
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash .github/scripts/check-live.sh > problems.txt
+      - run: bash .github/scripts/report.sh problems.txt
