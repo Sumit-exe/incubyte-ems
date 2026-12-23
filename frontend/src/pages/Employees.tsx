@@ -1,5 +1,5 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Search, SlidersHorizontal, UserPlus, X } from 'lucide-react'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { Download, Search, SlidersHorizontal, UserPlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { DataTable } from '@/components/DataTable'
@@ -16,8 +16,11 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
-import { date, money, toOptions } from '@/lib/format'
+import { saveFile } from '@/lib/download'
+import { date, money, people, toOptions } from '@/lib/format'
+import { notify } from '@/lib/notify'
 import { statusOf } from '@/lib/person'
+import { today } from '@/lib/salary'
 import type { Employee } from '@/lib/types'
 import { useIsPhone } from '@/lib/useIsPhone'
 import { useReference } from '@/lib/useReference'
@@ -46,6 +49,14 @@ export function Employees() {
     queryKey: ['employees', params.toString()],
     queryFn: () => api.employees(params),
     placeholderData: keepPreviousData,
+  })
+
+  const exporting = useMutation({
+    mutationFn: () => api.exportEmployees(params),
+    onSuccess: (file) => {
+      saveFile(file, `employees-${today()}.csv`)
+      notify.success('Employees exported')
+    },
   })
 
   /** An empty value removes the setting. Anything but a page change returns to the first page. */
@@ -147,10 +158,21 @@ export function Employees() {
     <div className="grid grid-cols-1 gap-4 md:gap-5">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Employees</h1>
-        <LinkButton to="/employees/new">
-          <UserPlus aria-hidden />
-          Hire employee
-        </LinkButton>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            disabled={total === 0 || exporting.isPending}
+            title={`Download ${people(total)} as a CSV file`}
+            onClick={() => exporting.mutate()}
+          >
+            <Download aria-hidden />
+            {exporting.isPending ? 'Exporting…' : isPhone ? 'CSV' : 'Export CSV'}
+          </Button>
+          <LinkButton to="/employees/new">
+            <UserPlus aria-hidden />
+            {isPhone ? 'Hire' : 'Hire employee'}
+          </LinkButton>
+        </div>
       </div>
 
       <div className="flex gap-2 md:flex-wrap">
@@ -305,7 +327,7 @@ function PhoneFilters({
               Clear filters
             </Button>
             <Button onClick={() => setOpen(false)}>
-              Show {total.toLocaleString('en-US')} {total === 1 ? 'person' : 'people'}
+              Show {people(total)}
             </Button>
           </div>
         </DialogContent>

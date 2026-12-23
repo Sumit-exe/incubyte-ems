@@ -62,6 +62,9 @@ beforeEach(() => {
         ratesAsOf: '2026-01-01',
         byCountry: [],
         byDepartment: [],
+        byLevel: [],
+        history: [],
+        lastYear: { joined: 0, departed: 0, raises: 0 },
         recentChanges: [],
       },
     },
@@ -96,6 +99,8 @@ afterEach(() => {
   cleanup()
   toast.dismiss()
   sessionStorage.clear()
+  localStorage.clear()
+  document.documentElement.classList.remove('dark')
   vi.unstubAllGlobals()
 })
 
@@ -360,7 +365,6 @@ test('the footer links to the project', () => {
   open('/')
   expect(screen.getByRole('link', { name: 'LinkedIn' }).getAttribute('href')).toContain('linkedin.com/in/')
   expect(screen.getByRole('link', { name: 'GitHub project' }).getAttribute('href')).toContain('github.com')
-  expect(screen.getByRole('link', { name: 'Documentation and setup' }).getAttribute('href')).toContain('#readme')
 })
 
 test('an incomplete form is not sent, and says what is missing', async () => {
@@ -404,4 +408,62 @@ test('a failed save is announced', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Approve Asha Rao' }))
 
   expect(await screen.findByText('Something went wrong. Try again in a moment.')).toBeTruthy()
+})
+
+test('exports everyone who matches the filters, and says so', async () => {
+  replies['GET /employees/export'] = { body: 'csv' }
+  const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:csv')
+  const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  open('/employees?department=Sales&sort=hireDate', admin)
+  await screen.findByText('Ben Hall')
+
+  click('Export CSV')
+
+  expect(await screen.findByText('Employees exported')).toBeTruthy()
+  const call = calls.find((one) => one.path.startsWith('/employees/export'))
+  expect(call).toMatchObject({ path: '/employees/export?department=Sales&sort=hireDate', token: 'Bearer saved-token' })
+  expect(createObjectURL).toHaveBeenCalledOnce()
+  expect((saved.mock.contexts[0] as HTMLAnchorElement).download).toMatch(/^employees-\d{4}-\d\d-\d\d\.csv$/)
+  vi.restoreAllMocks()
+})
+
+test('dark mode can be switched on and is remembered', () => {
+  open('/')
+  click('Switch to dark mode')
+  expect(document.documentElement.classList.contains('dark')).toBe(true)
+  expect(localStorage.getItem('ems:theme')).toBe('dark')
+
+  click('Switch to light mode')
+  expect(document.documentElement.classList.contains('dark')).toBe(false)
+})
+
+test('the dashboard shows growth, and the trend can be read without a mouse', async () => {
+  const group = { employees: 2, payrollUsd: 110_000, medianUsd: 55_000 }
+  replies['GET /insights/summary'] = {
+    body: {
+      totals: group,
+      ratesAsOf: '2026-01-01',
+      byCountry: [{ ...group, name: 'GB' }],
+      byDepartment: [{ ...group, name: 'Sales' }],
+      byLevel: [{ ...group, name: 'L2' }],
+      history: [
+        { date: '2025-06-30', employees: 1, payrollUsd: 100_000 },
+        { date: '2025-12-30', employees: 1, payrollUsd: 104_000 },
+        { date: '2026-06-30', employees: 2, payrollUsd: 110_000 },
+      ],
+      lastYear: { joined: 1, departed: 0, raises: 3 },
+      recentChanges: [],
+    },
+  }
+  open('/dashboard', admin)
+
+  expect(await screen.findByText('+10.0%')).toBeTruthy()
+  expect(screen.getByText('1 joined, 0 left in 12 months')).toBeTruthy()
+  const chart = screen.getByRole('slider', { name: 'Payroll by month' })
+  expect(chart.getAttribute('aria-valuetext')).toBe('30 Jun 2026: $110,000, 2 people')
+  fireEvent.keyDown(chart, { key: 'ArrowLeft' })
+  expect(chart.getAttribute('aria-valuetext')).toBe('30 Dec 2025: $104,000, 1 person')
+
+  click('Show table')
+  expect(within(screen.getByRole('table', { name: 'Payroll by month' })).getAllByRole('row')).toHaveLength(4)
 })

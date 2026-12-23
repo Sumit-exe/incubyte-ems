@@ -30,7 +30,11 @@ Check that `https://<api-address>/api/health` shows `UP`.
 
 The site should now say "Connected".
 
-**5. Keep the API awake.** In an uptime monitor such as UptimeRobot, request `https://<api-address>/api/health/liveness` every 10 minutes. Use this address and not `/api/health`, which queries the database: the API closes idle connections after about a minute, so Neon can sleep while the API stays up. One always-on service fits Render's 750 free hours a month; two do not.
+**5. Staying awake** needs no setup. Render stops a free service after 15 minutes without outside traffic, so the API requests its own public address every 5 minutes. Render provides that address as `RENDER_EXTERNAL_URL`; without it, as on a developer's computer, nothing is sent. The log says "Keeping the API awake" at startup.
+
+- It uses `/api/health/liveness`, which does not query the database, so Neon can still sleep.
+- It cannot wake an API that has already stopped. For that, and to be told about failures, add the same address to an uptime monitor such as UptimeRobot.
+- One always-on service fits Render's 750 free hours a month; two do not.
 
 ## Signing in
 
@@ -50,6 +54,6 @@ Set `APP_SEED_ON_START` to `true` in the API's Environment page and let it resta
 
 ## Limits of free hosting
 
-- The API sleeps after 15 minutes without traffic. The website explains the wait and keeps retrying for five minutes.
+- The API can still stop, for example when Render restarts it or the free hours run out. The website explains the wait and keeps retrying for five minutes.
 - Startup was measured locally with 512 MB of memory and 0.1 CPU, Render's advertised free size. It took 124 seconds at first, 87 after adding a class-data archive to the image, and 56 after the move to the reactive stack. Render adds its own wake-up time. These are single runs, not averages.
 - For a review or demo, open the site a few minutes early, or move the API to a paid instance that does not sleep.

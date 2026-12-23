@@ -16,6 +16,13 @@ public record EmployeeSearch(
         }
     }
 
+    /** For reading everyone who matches, where pages do not apply. */
+    public static EmployeeSearch unpaged(
+            String search, String country, String department, String level, Boolean active,
+            EmployeeSort sort, boolean descending) {
+        return new EmployeeSearch(search, country, department, level, active, sort, descending, 0, MAX_SIZE);
+    }
+
     public long offset() {
         return (long) page * size;
     }

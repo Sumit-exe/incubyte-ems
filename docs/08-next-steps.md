@@ -1,6 +1,6 @@
 # Next steps
 
-What the product does not do yet. Items 1 to 5 are promised in the [requirements](01-requirements.md) or needed to hand the project over.
+What the product does not do yet. Items 1 to 4 are promised in the [requirements](01-requirements.md) or needed to hand the project over.
 
 ## Finish first
 
@@ -8,9 +8,8 @@ What the product does not do yet. Items 1 to 5 are promised in the [requirements
 |---|---|---|---|
 | 1 | Typical pay by role, level and country, with minimum and maximum | Question 3 in the requirements has no answer yet | Medium |
 | 2 | Attention lists: people more than 20% from their peers, and people with no change in 18 months | Questions 4 and 5 have no answer yet. The sample data already contains cases to find | Medium |
-| 3 | CSV export of the filtered directory | Promised, and how HR shares figures today | Small |
-| 4 | Limit on sign-in attempts | Passwords can be guessed without limit on a public site | Small |
-| 5 | Video demo | Part of the assignment | Small |
+| 3 | Limit on sign-in attempts | Passwords can be guessed without limit on a public site | Small |
+| 4 | Video demo | Part of the assignment | Small |
 
 ## Everyday HR work
 
@@ -41,4 +40,3 @@ What the product does not do yet. Items 1 to 5 are promised in the [requirements
 | API reference generated from the code | Easier for a reviewer to explore | Small |
 | One command that starts everything for a reviewer | Setup takes three terminals | Small |
 | Error and uptime alerts | Nobody is told when the live site fails | Small |
-| Dark mode | The colours are prepared, but there is no switch | Small |

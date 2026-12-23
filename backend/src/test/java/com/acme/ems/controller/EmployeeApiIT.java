@@ -160,6 +160,30 @@ class EmployeeApiIT extends ApiTest {
                 .jsonPath("$.items[0].fullName").isEqualTo("Cara_Lee");
     }
 
+    @Test
+    void exportsEveryoneWhoMatchesAsCsv() {
+        hire("E1", "Asha Rao", "IN", "Engineering");
+        hire("E2", "José, Ben", "GB", "Sales");
+        int left = hire("E3", "=Cara", "IN", "Sales");
+        update(left, "=Cara", "\"2024-06-30\"");
+
+        ResponseSpec response = get(token, "/api/employees/export?department=Sales&descending=true");
+
+        response.expectStatus().isOk().expectHeader().contentType("text/csv;charset=UTF-8");
+        assertThat(bodyOf(response).split("\r\n")).containsExactly(
+                "\uFEFFEmployee code,Full name,Email,Country,Department,Job title,Level,"
+                        + "Hire date,Last day,Yearly salary,Currency",
+                "E2,\"José, Ben\",E2@acme.example,United Kingdom,Sales,Analyst,L2,2023-01-10,,50000.00,USD",
+                "X%1$d,'=Cara,x%1$d@acme.example,India,Sales,Analyst,L2,2023-01-10,2024-06-30,50000.00,USD"
+                        .formatted(left));
+    }
+
+    @Test
+    void theExportNeedsASignInAndAValidOrder() {
+        web.get().uri("/api/employees/export").exchange().expectStatus().isUnauthorized();
+        get(token, "/api/employees/export?sort=salary").expectStatus().isBadRequest();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"sort=id;DROP TABLE employee", "size=101", "size=0", "page=-1", "page=x"})
     void refusesAnInvalidSearch(String query) {

@@ -46,11 +46,17 @@ export type Reference = {
 
 export type PayGroup = { name: string; employees: number; payrollUsd: number; medianUsd: number }
 
+export type PayrollPoint = { date: string; employees: number; payrollUsd: number }
+
 export type Summary = {
   totals: { employees: number; payrollUsd: number; medianUsd: number | null }
   ratesAsOf: string
   byCountry: PayGroup[]
   byDepartment: PayGroup[]
+  byLevel: PayGroup[]
+  /** The same day in each of the last twelve months, ending today. */
+  history: PayrollPoint[]
+  lastYear: { joined: number; departed: number; raises: number }
   recentChanges: {
     employeeId: number
     fullName: string

@@ -149,8 +149,8 @@ All paths start with `/api`. Everything except health, registration and login re
 | `POST /employees` | Add an employee with a starting salary |
 | `GET /employees/{id}` · `PUT /employees/{id}` | Read or edit a record, including marking a leaver |
 | `GET /employees/{id}/salaries` · `POST /employees/{id}/salaries` | Read history or add a change |
-| `GET /employees/export` | *Planned.* CSV using the directory's filters |
-| `GET /insights/summary` | Payroll, median, headcount, by country and department, latest changes |
+| `GET /employees/export` | CSV of everyone who matches the directory's filters |
+| `GET /insights/summary` | Payroll, median and headcount by country, department and level; 12-month trend; latest changes |
 | `GET /insights/roles` | *Planned.* Local-currency pay by country, title and level |
 | `GET /insights/outliers` | *Planned.* People more than 20% from their peer median |
 | `GET /insights/stale` | *Planned.* People with no change in 18 months |
@@ -190,5 +190,5 @@ sequenceDiagram
 - `.env` files are ignored by git; only `.env.example` is committed.
 - CORS allows only the configured frontend origin.
 - Salary amounts are never written to logs.
-- Planned with CSV export: cells starting with `=`, `+`, `-` or `@` are escaped so Excel does not run them as formulas.
+- In the CSV export, text starting with `=`, `+`, `-` or `@` is escaped so Excel does not run it as a formula.
 - All seeded people are synthetic.

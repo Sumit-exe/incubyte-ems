@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.acme.ems.support.ApiTest;
 import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +36,35 @@ class InsightsIT extends ApiTest {
                 .containsExactly("Sales", "Finance");
         assertThat(number(summary, "$.byDepartment[0].medianUsd")).isEqualTo(105_000);
         assertThat(JsonPath.<List<String>>read(summary, "$.recentChanges[*].fullName"))
-                .containsExactly("D", "C", "B", "A", "A", "A");
+                .containsExactly("A", "D", "C", "B", "A");
+    }
+
+    @Test
+    void showsHowPayrollAndPeopleChangedOverTheLastYear() {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        long a = employee("A", "US", "Sales", "NULL");
+        salary(a, 100_000, "USD", "2023-01-01");
+        salary(a, 900_000, "USD", today.minusMonths(6).toString());
+        salary(a, 110_000, "USD", today.minusMonths(6).toString()); // corrects the line above
+        long left = employee("B", "US", "Sales", "DATE '" + today.minusMonths(3) + "'");
+        salary(left, 50_000, "USD", "2023-01-01");
+        long joined = employee("C", "US", "Sales", "NULL");
+        salary(joined, 70_000, "USD", today.toString());
+        execute("UPDATE employee SET hire_date = DATE '%s' WHERE id = %d".formatted(today, joined));
+
+        String summary = bodyOf(get(adminToken(), "/api/insights/summary").expectStatus().isOk());
+
+        assertThat(JsonPath.<List<String>>read(summary, "$.history[*].date"))
+                .hasSize(13).startsWith(today.minusMonths(12).toString()).endsWith(today.toString());
+        assertThat(number(summary, "$.history[0].payrollUsd")).isEqualTo(150_000);
+        assertThat(number(summary, "$.history[6].payrollUsd")).isEqualTo(160_000);
+        assertThat(number(summary, "$.history[9].employees")).isEqualTo(2); // the last day still counts
+        assertThat(number(summary, "$.history[10].payrollUsd")).isEqualTo(110_000);
+        assertThat(number(summary, "$.history[12].payrollUsd")).isEqualTo(180_000)
+                .isEqualTo(number(summary, "$.totals.payrollUsd"));
+        assertThat(number(summary, "$.lastYear.joined")).isEqualTo(1);
+        assertThat(number(summary, "$.lastYear.departed")).isEqualTo(1);
+        assertThat(number(summary, "$.byLevel[0].employees")).isEqualTo(2);
     }
 
     @Test
@@ -44,6 +74,8 @@ class InsightsIT extends ApiTest {
                 .jsonPath("$.totals.payrollUsd").isEqualTo(0)
                 .jsonPath("$.totals.medianUsd").isEmpty()
                 .jsonPath("$.byCountry").isEmpty()
+                .jsonPath("$.history.length()").isEqualTo(13)
+                .jsonPath("$.lastYear.raises").isEqualTo(0)
                 .jsonPath("$.recentChanges").isEmpty();
     }
 
