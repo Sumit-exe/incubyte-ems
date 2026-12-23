@@ -9,7 +9,7 @@ import { money, people, toOptions } from '@/lib/format'
 import type { RolePay } from '@/lib/types'
 import { useAddressFilters } from '@/lib/useAddressFilters'
 import { useReference } from '@/lib/useReference'
-import { FilterSelect } from './FilterSelect'
+import { FilterSelect } from '@/components/FilterSelect'
 
 const FIRST_COUNTRY = 'US'
 

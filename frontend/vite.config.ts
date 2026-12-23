@@ -16,6 +16,7 @@ export default defineConfig(({ command, mode }) => {
     server: { port: 5180, strictPort: true },
     test: {
       environment: 'jsdom',
+      testTimeout: 15_000, // dropdowns and calendars are slow to search without a real browser
       env: { VITE_API_BASE_URL: 'http://api.test/api' },
     },
   }

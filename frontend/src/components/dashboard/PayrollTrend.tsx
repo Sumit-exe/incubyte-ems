@@ -5,8 +5,8 @@ import { HelpLabel } from '@/components/HelpLabel'
 import { Problem } from '@/components/Problem'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { DatePicker } from '@/components/ui/date-picker'
+import { Select } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api } from '@/lib/api'
 import { count, date, month, people, shortDollars, wholeDollars } from '@/lib/format'
@@ -77,18 +77,7 @@ export function PayrollTrend({ history }: { history: PayrollPoint[] }) {
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-4">
         <div className="flex flex-wrap items-start gap-2">
-          <NativeSelect
-            aria-label="Period"
-            size="sm"
-            value={isCustom ? 'custom' : months}
-            onChange={(event) => choose(event.target.value)}
-          >
-            {CHOICES.map(({ value, label }) => (
-              <NativeSelectOption key={value} value={value}>
-                {label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <Select aria-label="Period" options={CHOICES} value={isCustom ? 'custom' : months} onChange={choose} />
           {isCustom && <CustomDates period={custom} onChange={change} />}
         </div>
         <Problem error={isDefault ? null : other.error} />
@@ -114,17 +103,19 @@ function CustomDates({ period, onChange }: { period: Period; onChange: (period: 
   }
 
   const input = (name: keyof Period, label: string) => (
-    <label className="flex items-center gap-1.5 text-sm text-muted-foreground max-md:w-full">
-      <span className="max-md:w-10">{label}</span>
-      <Input
-        type="date"
-        className="w-auto text-foreground max-md:flex-1"
+    <div className="flex items-center gap-1.5 text-sm text-muted-foreground max-md:w-full">
+      <span aria-hidden className="max-md:w-10">
+        {label}
+      </span>
+      <DatePicker
+        aria-label={label}
+        className="text-foreground max-md:flex-1"
         value={draft[name]}
         max={today()}
         aria-invalid={problem ? true : undefined}
-        onChange={(event) => edit({ [name]: event.target.value })}
+        onChange={(value) => edit({ [name]: value })}
       />
-    </label>
+    </div>
   )
   return (
     <>

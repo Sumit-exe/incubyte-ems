@@ -1,4 +1,4 @@
-import { TextField } from '@/components/Field'
+import { DateField } from '@/components/Field'
 import { api } from '@/lib/api'
 import type { FormValues } from '@/lib/api'
 import { date } from '@/lib/format'
@@ -27,7 +27,7 @@ export function LeaveDialog({ person, onClose }: { person: Employee; onClose: ()
       onClose={onClose}
     >
       <form className="grid gap-4" {...formProps}>
-        <TextField label="Last day" name="terminationDate" type="date" autoFocus errors={errors} />
+        <DateField label="Last day" name="terminationDate" errors={errors} />
         <FormButtons action="Save last day" saving={save.isPending} onCancel={onClose} />
       </form>
     </FormDialog>

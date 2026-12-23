@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { SelectField, TextField } from '@/components/Field'
+import { DateField, SelectField, TextField } from '@/components/Field'
 import { Problem } from '@/components/Problem'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
@@ -109,12 +109,11 @@ function RaiseForm({
           onChange={(event) => setTyped({ field: 'amount', text: event.target.value })}
           errors={errors}
         />
-        <TextField
+        <DateField
           label="Takes effect"
           name="effectiveDate"
-          type="date"
           value={effectiveDate}
-          onChange={(event) => setEffectiveDate(event.target.value)}
+          onChange={setEffectiveDate}
           hint={effectiveDate > today() ? 'Scheduled for this date.' : undefined}
           errors={errors}
         />
@@ -123,7 +122,7 @@ function RaiseForm({
           name="currency"
           options={toOptions(currencies)}
           value={currency}
-          onChange={(event) => setCurrency(event.target.value)}
+          onChange={setCurrency}
           errors={errors}
         />
         <div className="sm:col-span-2">
@@ -132,7 +131,7 @@ function RaiseForm({
             name="reason"
             options={RAISE_REASONS}
             value={reason}
-            onChange={(event) => setReason(event.target.value)}
+            onChange={setReason}
             hint={reason === 'PROMOTION' ? 'Update the job title or level under Edit details.' : undefined}
             errors={errors}
           />

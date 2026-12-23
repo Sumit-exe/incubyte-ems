@@ -40,6 +40,8 @@ The site should now say "Connected".
 
 The HR Manager signs in with `APP_HR_USERNAME` and `APP_HR_PASSWORD` from the API's Environment page in Render. Changing the password there changes the login at the next start.
 
+The sign-in page shows these as a demo account, so they must match `frontend/src/lib/demo.ts`. If they differ, the demo button says the password is not correct.
+
 Changing `APP_JWT_SECRET` signs everyone out. So did the move to the reactive API, because it no longer accepts tokens issued before it.
 
 ## Loading sample employees

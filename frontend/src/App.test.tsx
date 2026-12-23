@@ -118,6 +118,24 @@ function open(path: string, user?: User) {
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+/** Opens a dropdown and picks an option by its text. */
+async function choose(label: string, option: string) {
+  fireEvent.click(await screen.findByLabelText(label))
+  const item = within(await screen.findByRole('listbox')).getByText(option)
+  fireEvent.pointerDown(item) // a click only counts when it also started on the option
+  fireEvent.click(item)
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+}
+
+/** Opens a calendar and picks a day, given as year, month and the day's full name. */
+async function pick(label: string, year: string, month: string, day: string) {
+  fireEvent.click(await screen.findByLabelText(label))
+  await choose('Year', year)
+  await choose('Month', month)
+  fireEvent.click(screen.getByLabelText(day))
+  await waitFor(() => expect(screen.queryByRole('grid')).toBeNull())
+}
+
 const sent = (method: string, path: string) => calls.find((call) => call.method === method && call.path === path)
 
 test('a protected page asks for sign in, then opens', async () => {
@@ -201,14 +219,14 @@ test('adding an employee suggests the local currency and shows errors by field',
     body: { detail: 'Check the highlighted fields.', errors: { employeeCode: 'Another employee already has this code.' } },
   }
   open('/employees/new', asha)
-  fireEvent.change(await screen.findByLabelText('Country'), { target: { value: 'GB' } })
+  await choose('Country', 'United Kingdom')
   type('Full name', 'Cara Lee')
   type('Employee code', 'E7')
   type('Email', 'cara@acme.example')
   type('Job title', 'Analyst')
-  type('Department', 'Sales')
-  type('Level', 'L2')
-  type('Hire date', '2024-01-10')
+  await choose('Department', 'Sales')
+  await choose('Level', 'L2')
+  await pick('Hire date', '2024', 'January', '10 Jan 2024')
   type('Starting yearly salary', '50000')
   click('Hire employee')
 
@@ -225,7 +243,7 @@ test('a raise by percentage works out and sends the new salary', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Give raise' }))
   fireEvent.change(await screen.findByLabelText('Raise by (%)'), { target: { value: '10' } })
   expect(value('New yearly salary')).toBe('55000')
-  type('Takes effect', '2026-04-01')
+  await pick('Takes effect', '2026', 'April', '1 Apr 2026')
   click('Save raise')
 
   await waitFor(() =>
@@ -244,7 +262,7 @@ test('typing the new salary shows the percentage, unless the currency differs', 
   fireEvent.change(await screen.findByLabelText('New yearly salary'), { target: { value: '60000' } })
   expect(value('Raise by (%)')).toBe('20')
 
-  type('Currency', 'USD')
+  await choose('Currency', 'USD')
   expect(value('Raise by (%)')).toBe('')
   expect(value('New yearly salary')).toBe('60000')
 })
@@ -252,7 +270,7 @@ test('typing the new salary shows the percentage, unless the currency differs', 
 test('a raise on a date that already has an entry is stopped, and the message clears', async () => {
   open('/employees/7', asha)
   fireEvent.click(await screen.findByRole('button', { name: 'Give raise' }))
-  fireEvent.change(await screen.findByLabelText('Takes effect'), { target: { value: '2024-04-01' } })
+  await pick('Takes effect', '2024', 'April', '1 Apr 2024')
   click('Save raise')
   expect(screen.getByText(/already an entry on this date/)).toBeTruthy()
   expect(screen.getByText('Enter the salary.')).toBeTruthy()
@@ -279,7 +297,7 @@ test('correcting an entry keeps its date', async () => {
   )
 })
 
-async function choose(action: string) {
+async function act(action: string) {
   fireEvent.click(await screen.findByRole('button', { name: 'Actions for Ben Hall' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: action }))
 }
@@ -287,8 +305,8 @@ async function choose(action: string) {
 test('someone can be marked as leaving from the directory', async () => {
   replies['PUT /employees/7'] = { body: { ...employee, terminationDate: '2026-06-30' } }
   open('/employees', asha)
-  await choose('Mark as leaving')
-  fireEvent.change(await screen.findByLabelText('Last day'), { target: { value: '2026-06-30' } })
+  await act('Mark as leaving')
+  await pick('Last day', '2026', 'June', '30 Jun 2026')
   click('Save last day')
 
   await waitFor(() =>
@@ -303,7 +321,7 @@ test('leaving can be undone, and nobody who left is offered a raise', async () =
   open('/employees/7', asha)
   await screen.findByText('Left')
   expect(screen.queryByRole('button', { name: 'Give raise' })).toBeNull()
-  await choose('Undo leaving')
+  await act('Undo leaving')
   fireEvent.click(await screen.findByRole('button', { name: 'Undo leaving' }))
 
   await waitFor(() => expect(sent('PUT', '/employees/7')?.body).toMatchObject({ terminationDate: null }))
@@ -351,8 +369,8 @@ test('on a phone filters open in a dialog, and can be removed one by one', async
   open('/employees', asha)
   await screen.findByText('Ben Hall')
   click('Filters')
-  fireEvent.change(await screen.findByLabelText('Country'), { target: { value: 'GB' } })
-  type('Sort', 'hireDate-desc')
+  await choose('Country', 'United Kingdom')
+  await choose('Sort', 'Newest first')
   await waitFor(() => expect(sent('GET', '/employees?country=GB&sort=hireDate&descending=true')).toBeTruthy())
   fireEvent.click(await screen.findByRole('button', { name: 'Show 1 person' }))
 
@@ -501,7 +519,7 @@ test('people far from their peers can be narrowed to one side, and open their ow
   expect(screen.getByText('£80,000')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Ben Hall' }).getAttribute('href')).toBe('/employees/7')
 
-  type('Compared with peers', 'BELOW')
+  await choose('Compared with peers', 'Paid below peers')
   await waitFor(() => expect(sent('GET', '/insights/outliers?position=BELOW')).toBeTruthy())
 })
 
@@ -534,16 +552,15 @@ test('the payroll trend can show another period', async () => {
     ],
   }
   open('/dashboard', admin)
-  const period = await screen.findByLabelText('Period')
+  await screen.findByLabelText('Period')
   expect(calls.some((call) => call.path.startsWith('/insights/payroll'))).toBe(false) // came with the dashboard
 
-  fireEvent.change(period, { target: { value: 'custom' } })
-  fireEvent.change(screen.getByLabelText('To'), { target: { value: '2999-01-01' } })
-  expect(screen.getByText('The end date cannot be in the future.')).toBeTruthy()
-  expect(calls.some((call) => call.path.includes('2999'))).toBe(false)
+  await choose('Period', 'Custom dates')
+  await pick('To', '2024', 'February', '15 Feb 2024')
+  expect(screen.getByText('The start date must be before the end date.')).toBeTruthy()
+  expect(calls.some((call) => call.path.includes('2024-02-15'))).toBe(false)
 
-  fireEvent.change(screen.getByLabelText('From'), { target: { value: '2024-01-15' } })
-  fireEvent.change(screen.getByLabelText('To'), { target: { value: '2024-02-15' } })
+  await pick('From', '2024', 'January', '15 Jan 2024')
   await waitFor(() => expect(sent('GET', '/insights/payroll?from=2024-01-15&to=2024-02-15')).toBeTruthy())
   await waitFor(() =>
     expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('15 Feb 2024: $71,000, 5 people'),
@@ -578,4 +595,32 @@ test('people can change their own name', async () => {
   click('Save name')
   expect(await screen.findByRole('link', { name: 'Asha Iyer' })).toBeTruthy()
   expect(sent('PUT', '/profile')?.body).toEqual({ fullName: 'Asha Iyer' })
+})
+
+test('a reviewer signs in with the demo account in one click', async () => {
+  replies['POST /auth/login'] = { body: { token: 'new-token', user: admin } }
+  open('/login')
+  click('Sign in with the demo account')
+
+  expect(await screen.findByText('No employees yet')).toBeTruthy()
+  expect(sent('POST', '/auth/login')?.body).toEqual({ username: 'hr.manager', password: 'Admin@1234' })
+})
+
+test('a date can be chosen with the keyboard, and removed again', async () => {
+  replies['PUT /employees/7'] = { body: employee }
+  replies['GET /employees/7'] = { body: { ...employee, terminationDate: '2026-02-27' } }
+  open('/employees/7/edit', asha)
+  fireEvent.click(await screen.findByLabelText('Last day'))
+  const grid = await screen.findByRole('grid')
+  fireEvent.keyDown(grid, { key: 'ArrowRight' })
+  fireEvent.keyDown(grid, { key: 'ArrowRight' })
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('1 Mar 2026')
+  fireEvent.keyDown(grid, { key: 'PageUp' })
+  fireEvent.click(document.activeElement!)
+  await waitFor(() => expect(screen.getByLabelText('Last day').textContent).toBe('1 Feb 2026'))
+
+  fireEvent.click(screen.getByLabelText('Last day'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Clear date' }))
+  click('Save changes')
+  await waitFor(() => expect(sent('PUT', '/employees/7')?.body).toMatchObject({ terminationDate: null, level: 'L2' }))
 })

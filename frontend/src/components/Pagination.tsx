@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Select } from '@/components/ui/select'
 import { pagesToShow } from '@/lib/pages'
 
-const SIZES = [25, 50, 100]
+const SIZES = ['25', '50', '100'].map((size) => ({ value: size, label: size }))
 const count = (value: number) => value.toLocaleString('en-US')
 
 type Props = {
@@ -31,16 +31,17 @@ export function Pagination({ page, size, total, onPage, onSize }: Props) {
         of {count(total)}
       </p>
 
-      <label className="flex items-center gap-2">
-        Rows
-        <NativeSelect size="sm" value={size} onChange={(event) => onSize(Number(event.target.value))}>
-          {SIZES.map((option) => (
-            <NativeSelectOption key={option} value={option}>
-              {option}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </label>
+      <div className="flex items-center gap-2">
+        <span aria-hidden>Rows</span>
+        <Select
+          aria-label="Rows"
+          size="sm"
+          className="text-foreground"
+          options={SIZES}
+          value={String(size)}
+          onChange={(value) => onSize(Number(value))}
+        />
+      </div>
 
       <div className="flex items-center gap-1 max-md:w-full max-md:justify-between">
         <Button variant="outline" disabled={page === 0} onClick={() => onPage(page - 1)}>
