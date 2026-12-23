@@ -18,7 +18,11 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-      - run: ./mvnw -B verify
+      - run: ./mvnw -B verify 2>&1 | tee verify.log
+        shell: bash # stops on a failure before the pipe, too
+      - name: List what failed
+        if: failure()
+        run: grep -E '^\[ERROR\] ' verify.log | head -8 | sed 's/^/::error::/'
   image:
     runs-on: ubuntu-latest
     steps:
