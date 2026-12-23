@@ -18,6 +18,9 @@ spring:
       max-size: 5
       # A database restart leaves every pooled connection dead; try past all of them.
       acquire-retry: 5
+      # Ask the database whether a connection still works. A local look can miss one it just closed.
+      validation-depth: remote
+      max-validation-time: 1s # a dying connection may never answer; replace it instead of waiting
 
 server:
   port: ${SERVER_PORT:8080}

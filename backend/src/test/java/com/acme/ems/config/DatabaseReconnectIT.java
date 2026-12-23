@@ -29,7 +29,7 @@ class DatabaseReconnectIT extends ApiTest {
     /** Ends with the connection running this statement, so the statement itself fails. */
     private void dropEveryConnection() {
         database.sql("""
-                        SELECT pg_terminate_backend(pid)
+                        SELECT pg_terminate_backend(pid, 5000) -- waits until it is gone
                         FROM (SELECT pid FROM pg_stat_activity
                               WHERE application_name = 'r2dbc-postgresql'
                               ORDER BY pid = pg_backend_pid()) AS connections
