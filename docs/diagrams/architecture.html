@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Architecture: local and production</title>
+<!-- Source of architecture.png. Page size: 1840 x 1130. -->
+<style>
+  body { margin: 0; background: #fff; }
+  svg { display: block; font-family: "Segoe UI", Arial, sans-serif; fill: #1c2733; }
+  .h1 { font-size: 32px; font-weight: 600; }
+  .sub { font-size: 18px; fill: #52606d; }
+  .h2 { font-size: 25px; font-weight: 600; }
+  .t { font-size: 20px; font-weight: 600; }
+  .p { font-size: 16px; fill: #3a4753; }
+  .m { font-size: 15px; font-family: Consolas, monospace; fill: #1c2733; }
+  .zone { font-size: 15px; font-weight: 600; fill: #52606d; }
+  .l { font-size: 15px; fill: #3a4753; }
+  .panel { fill: #f5f7f9; }
+  .z { fill: none; stroke: #8795a1; stroke-width: 1.5; stroke-dasharray: 7 5; }
+  .box { fill: #fff; stroke: #7b8a97; stroke-width: 1.5; }
+  .db { fill: #d9efe6; stroke: #1c7a5a; stroke-width: 2.5; }
+  .a { fill: none; stroke: #3a4753; stroke-width: 2; marker-end: url(#h); }
+  .d { stroke-dasharray: 6 5; }
+</style>
+<svg width="1840" height="1130" viewBox="0 0 1840 1130">
+  <defs>
+    <marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#3a4753"/>
+    </marker>
+  </defs>
+  <text class="h1" x="40" y="58">ACME Salary Management: local and production</text>
+  <text class="sub" x="40" y="90">The same code runs in both. Only the environment variables differ.</text>
+
+  <!-- LOCAL -->
+  <g transform="translate(40 120)">
+    <rect class="panel" width="860" height="970" rx="10"/>
+    <text class="h2" x="30" y="44">Local: everything on your computer</text>
+    <text class="sub" x="30" y="72">Backend runs on the host. Database runs in Docker beside it.</text>
+
+    <rect class="box" x="230" y="100" width="400" height="76" rx="6"/>
+    <text class="t" x="250" y="132">Browser</text>
+    <text class="m" x="250" y="158">http://localhost:5180</text>
+
+    <rect class="z" x="20" y="256" width="820" height="294" rx="8"/>
+    <text class="zone" x="40" y="282">Host processes, no container</text>
+
+    <rect class="box" x="40" y="306" width="320" height="222" rx="6"/>
+    <text class="t" x="60" y="338">Website</text>
+    <text class="p" x="60" y="366">React, Vite dev server</text>
+    <text class="m" x="60" y="394">npm run dev</text>
+    <text class="m" x="60" y="418">port 5180</text>
+    <text class="p" x="60" y="456">Finds the API through</text>
+    <text class="m" x="60" y="480">VITE_API_BASE_URL =</text>
+    <text class="m" x="60" y="502">http://localhost:8080/api</text>
+
+    <rect class="box" x="460" y="306" width="360" height="222" rx="6"/>
+    <text class="t" x="480" y="338">Backend API</text>
+    <text class="p" x="480" y="366">Java 21, Spring Boot WebFlux</text>
+    <text class="m" x="480" y="394">./mvnw spring-boot:run</text>
+    <text class="m" x="480" y="418">port 8080</text>
+    <text class="p" x="480" y="456">Settings from backend/.env</text>
+    <text class="p" x="480" y="480">CORS allows only</text>
+    <text class="m" x="480" y="502">http://localhost:5180</text>
+
+    <rect class="z" x="440" y="652" width="400" height="290" rx="8"/>
+    <text class="zone" x="460" y="678">Docker</text>
+    <rect class="db" x="460" y="700" width="360" height="220" rx="6"/>
+    <text class="t" x="480" y="732">Database: PostgreSQL 18</text>
+    <text class="p" x="480" y="760">Container postgres:18-alpine</text>
+    <text class="m" x="480" y="788">docker compose up -d</text>
+    <text class="m" x="480" y="812">127.0.0.1:5433 → 5432</text>
+    <text class="p" x="480" y="850">Data is kept in the Docker volume</text>
+    <text class="m" x="480" y="874">db-data</text>
+    <text class="p" x="480" y="900">Reachable only from this computer</text>
+
+    <text class="t" x="40" y="732">Start order</text>
+    <text class="p" x="40" y="764">1. Database, in backend/</text>
+    <text class="p" x="40" y="792">2. API, in backend/</text>
+    <text class="p" x="40" y="820">3. Website, in frontend/</text>
+
+    <path class="a" d="M290 176V304"/>
+    <text class="l" x="278" y="222" text-anchor="end">Loads the page</text>
+    <path class="a" d="M570 176V304"/>
+    <text class="l" x="584" y="212">JSON over HTTP</text>
+    <text class="l" x="584" y="234">Bearer token (JWT)</text>
+    <path class="a" d="M640 528V698"/>
+    <text class="l" x="654" y="584">localhost:5433, no TLS</text>
+    <text class="l" x="654" y="606">R2DBC for requests</text>
+    <text class="l" x="654" y="628">JDBC for Flyway at startup</text>
+  </g>
+
+  <!-- PRODUCTION -->
+  <g transform="translate(940 120)">
+    <rect class="panel" width="860" height="970" rx="10"/>
+    <text class="h2" x="30" y="44">Production: Render and Neon</text>
+    <text class="sub" x="30" y="72">Backend runs on Render. Database is a separate service at Neon.</text>
+
+    <rect class="box" x="230" y="100" width="400" height="76" rx="6"/>
+    <text class="t" x="250" y="132">Browser</text>
+    <text class="m" x="250" y="158">https://acme-ems-web.onrender.com</text>
+
+    <rect class="z" x="20" y="256" width="820" height="294" rx="8"/>
+    <text class="zone" x="40" y="282">Render</text>
+
+    <rect class="box" x="40" y="306" width="320" height="222" rx="6"/>
+    <text class="t" x="60" y="338">Website</text>
+    <text class="p" x="60" y="366">React, built to static files</text>
+    <text class="m" x="60" y="394">acme-ems-web</text>
+    <text class="p" x="60" y="418">Static site, no server code</text>
+    <text class="p" x="60" y="456">API address is built in from</text>
+    <text class="m" x="60" y="480">VITE_API_BASE_URL =</text>
+    <text class="m" x="60" y="502">https://&lt;api-address&gt;/api</text>
+
+    <rect class="box" x="460" y="306" width="360" height="222" rx="6"/>
+    <text class="t" x="480" y="338">Backend API</text>
+    <text class="p" x="480" y="366">Same app, in a Docker container</text>
+    <text class="m" x="480" y="394">acme-ems-api.onrender.com</text>
+    <text class="p" x="480" y="418">Port 10000, Virginia, free plan</text>
+    <text class="p" x="480" y="456">Settings from Render environment</text>
+    <text class="p" x="480" y="480">CORS allows only the website</text>
+    <text class="p" x="480" y="504">Calls itself every 5 min to stay awake</text>
+
+    <rect class="z" x="440" y="652" width="400" height="290" rx="8"/>
+    <text class="zone" x="460" y="678">Neon</text>
+    <rect class="db" x="460" y="700" width="360" height="220" rx="6"/>
+    <text class="t" x="480" y="732">Database: PostgreSQL 18</text>
+    <text class="p" x="480" y="760">Managed, serverless</text>
+    <text class="p" x="480" y="788">AWS US East 1 (Virginia)</text>
+    <text class="p" x="480" y="812">Same area as the API</text>
+    <text class="p" x="480" y="850">Address and login are set in Render:</text>
+    <text class="m" x="480" y="874">SPRING_DATASOURCE_URL</text>
+    <text class="m" x="480" y="898">POSTGRES_USER, POSTGRES_PASSWORD</text>
+
+    <rect class="box" x="40" y="700" width="320" height="142" rx="6"/>
+    <text class="t" x="60" y="732">GitHub Actions</text>
+    <text class="p" x="60" y="762">Runs on git push, and tests only</text>
+    <text class="p" x="60" y="786">the folder that changed.</text>
+    <text class="p" x="60" y="816">A failed test blocks the deploy.</text>
+
+    <path class="a" d="M290 176V304"/>
+    <text class="l" x="278" y="222" text-anchor="end">Loads the page</text>
+    <path class="a" d="M570 176V304"/>
+    <text class="l" x="584" y="212">JSON over HTTPS</text>
+    <text class="l" x="584" y="234">Bearer token (JWT)</text>
+    <path class="a" d="M640 528V698"/>
+    <text class="l" x="654" y="584">Internet, TLS required</text>
+    <text class="l" x="654" y="606">R2DBC for requests</text>
+    <text class="l" x="654" y="628">JDBC for Flyway at startup</text>
+
+    <path class="a d" d="M200 700V530"/>
+    <text class="l" x="188" y="622" text-anchor="end">Render deploys</text>
+    <path class="a d" d="M360 770H410V420H458"/>
+    <text class="l" x="398" y="622" text-anchor="end">Render deploys</text>
+  </g>
+</svg>
+</html>

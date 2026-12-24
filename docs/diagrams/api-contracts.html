@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Low-level design: APIs and contracts</title>
+<!-- Source of api-contracts.png. Page width: 2000. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 40px; width: 2000px; background: #fff; color: #1c2733; font: 16px/1.4 "Segoe UI", Arial, sans-serif; }
+  h1 { font-size: 32px; font-weight: 600; margin: 0; }
+  h2 { font-size: 24px; font-weight: 600; margin: 34px 0 12px; }
+  p { margin: 4px 0 0; color: #52606d; }
+  code, pre, .f { font: 15px/1.5 Consolas, monospace; }
+  .path { display: flex; align-items: stretch; }
+  .step { flex: 1; border: 1.5px solid #7b8a97; border-radius: 6px; padding: 10px 12px; }
+  .step.db { background: #d9efe6; border: 2.5px solid #1c7a5a; }
+  .step b { display: block; font-size: 17px; font-weight: 600; }
+  .step span { font-size: 15px; color: #3a4753; }
+  .path svg { flex: none; width: 34px; align-self: center; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 600; font-size: 15px; color: #52606d; padding: 6px 10px; border-bottom: 2px solid #7b8a97; }
+  td { padding: 7px 10px; border-bottom: 1px solid #dde3e8; vertical-align: top; }
+  tr.g td { background: #f1f4f6; font-weight: 600; padding: 6px 10px; }
+  tr.g span { font-weight: 400; color: #52606d; margin-left: 12px; }
+  .v { display: inline-block; width: 50px; font-weight: 700; color: #1d5fa8; }
+  .v.w { color: #1c7a5a; }
+  td .n { color: #52606d; font-size: 15px; }
+  .cols { columns: 4; column-gap: 20px; }
+  .c { break-inside: avoid; border: 1.5px solid #7b8a97; border-radius: 6px; margin-bottom: 18px; overflow: hidden; }
+  .c h3 { margin: 0; padding: 7px 12px; font-size: 16px; font-weight: 600; background: #e3edf8; }
+  .c.r h3 { background: #d9efe6; }
+  .c.e h3 { background: #eceff2; }
+  .c .f { padding: 7px 12px 9px; white-space: pre-wrap; }
+  .key i { display: inline-block; width: 16px; height: 16px; border-radius: 3px; vertical-align: -2px; margin: 0 6px 0 18px; }
+  .err { display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; }
+  pre { margin: 0; padding: 14px 16px; background: #f1f4f6; border-radius: 6px; }
+</style>
+
+<h1>ACME Salary Management: APIs and contracts</h1>
+<p>Base address: <code>http://localhost:8080/api</code> locally, <code>https://acme-ems-api.onrender.com/api</code> in production. The contract is the same in both.</p>
+
+<h2>How a request travels through the backend</h2>
+<div class="path" id="path"></div>
+
+<h2>Endpoints</h2>
+<table>
+  <colgroup><col style="width:350px"><col style="width:560px"><col style="width:390px"><col></colgroup>
+  <thead><tr><th>Method and path</th><th>Request</th><th>Success response</th><th>Service, then tables used</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<h2>Contracts</h2>
+<p class="key" style="margin-bottom:12px">All bodies are JSON. Dates are <code>yyyy-mm-dd</code>. <code>?</code> marks a field that can be null.
+  <i style="background:#e3edf8"></i>Request<i style="background:#d9efe6"></i>Response<i style="background:#eceff2"></i>Allowed values</p>
+<div class="cols" id="types"></div>
+
+<h2>Errors</h2>
+<div class="err">
+  <table>
+    <thead><tr><th style="width:80px">Status</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td><b>400</b></td><td>A field is missing, invalid, breaks a salary rule, or repeats an existing email or employee code</td></tr>
+      <tr><td><b>401</b></td><td>Wrong email or password; token missing, invalid or expired; or the account no longer has access</td></tr>
+      <tr><td><b>403</b></td><td>Sign-in while the account is waiting or removed; or <code>/users</code> without the ADMIN role</td></tr>
+      <tr><td><b>404</b></td><td>No employee or account with this id</td></tr>
+      <tr><td><b>409</b></td><td>Two people saved conflicting changes at the same moment</td></tr>
+    </tbody>
+  </table>
+  <pre>Content-Type: application/problem+json
+
+{
+  "status": 400,
+  "title": "Bad Request",
+  "detail": "Check the highlighted fields.",
+  "errors": { "annualAmount": "Salary must be more than zero." }
+}
+
+"errors" is present only for field errors.</pre>
+</div>
+
+<script>
+const steps = [
+  ['Browser', 'fetch with Authorization: Bearer token'],
+  ['CORS', 'Website address only; GET, POST, PUT'],
+  ['Token check', 'HS256 signature, expiry, issuer, audience'],
+  ['Account check', 'Reads user_account every time: is it active, which role?'],
+  ['Controller', 'Path, parameters, field validation'],
+  ['Service', 'Use case, salary rules, transaction'],
+  ['Repository', 'All SQL, over R2DBC'],
+  ['PostgreSQL', 'Docker locally, Neon in production'],
+]
+const arrow = '<svg viewBox="0 0 34 14"><path d="M2 7H26" stroke="#3a4753" stroke-width="2"/><path d="M24 1 33 7 24 13z" fill="#3a4753"/></svg>'
+path.innerHTML = steps.map(([t, d], i) => `<div class="step${i === 7 ? ' db' : ''}"><b>${t}</b><span>${d}</span></div>`).join(arrow)
+
+const groups = [
+  ['AuthController', 'No token needed', [
+    ['POST', '/auth/register', 'RegisterRequest', '201 AccountResponse', 'status is PENDING', 'AuthService', 'user_account'],
+    ['POST', '/auth/login', 'LoginRequest', '200 LoginResponse', 'token lasts 8 hours', 'AuthService', 'user_account'],
+  ]],
+  ['UserController', 'ADMIN role only', [
+    ['GET', '/users', '', '200 AccountResponse[]', '', 'AccountService', 'user_account'],
+    ['PUT', '/users/{id}/access', 'AccessRequest', '200 AccountResponse', '', 'AccountService', 'user_account'],
+  ]],
+  ['ProfileController', 'Any active account; the token decides whose profile', [
+    ['GET', '/profile', '', '200 AccountResponse', '', 'AccountService', 'user_account'],
+    ['PUT', '/profile', 'ProfileRequest', '200 AccountResponse', '', 'AccountService', 'user_account'],
+  ]],
+  ['EmployeeController', 'Any active account', [
+    ['GET', '/employees', '?search, country, department, level, active, sort, descending, page, size', '200 PageResponse<EmployeeResponse>', '', 'EmployeeService', 'employee, salary_record'],
+    ['GET', '/employees/export', 'Same filters and sort, without page and size', '200 Excel file (.xlsx)', '', 'EmployeeService', 'employee, salary_record'],
+    ['GET', '/employees/{id}', '', '200 EmployeeResponse', '', 'EmployeeService', 'employee, salary_record'],
+    ['POST', '/employees', 'HireEmployeeRequest', '201 EmployeeResponse', '', 'EmployeeService', 'employee, salary_record'],
+    ['PUT', '/employees/{id}', 'UpdateEmployeeRequest', '200 EmployeeResponse', '', 'EmployeeService', 'employee, salary_record'],
+  ]],
+  ['SalaryController', 'Any active account', [
+    ['GET', '/employees/{id}/salaries', '', '200 SalaryResponse[]', 'newest first', 'SalaryService', 'employee, salary_record'],
+    ['POST', '/employees/{id}/salaries', 'SalaryChangeRequest', '201 SalaryResponse[]', 'full updated history', 'SalaryService', 'employee (row locked), salary_record'],
+  ]],
+  ['InsightsController', 'Any active account', [
+    ['GET', '/insights/summary', '', '200 InsightsSummaryResponse', '', 'InsightsService', 'employee, salary_record, exchange_rate'],
+    ['GET', '/insights/payroll', '?from, to (at most 10 years; default last 12 months)', '200 PayrollPoint[]', '', 'InsightsService', 'employee, salary_record, exchange_rate'],
+    ['GET', '/insights/roles', '?country (required)', '200 RolePayResponse[]', '', 'InsightsService', 'employee, salary_record, exchange_rate'],
+    ['GET', '/insights/outliers', '?country, department, position, page, size', '200 PageResponse<PayOutlierResponse>', '', 'InsightsService', 'employee, salary_record, exchange_rate'],
+    ['GET', '/insights/unchanged', '?country, department, page, size', '200 PageResponse<UnchangedPayResponse>', '', 'InsightsService', 'employee, salary_record, exchange_rate'],
+  ]],
+  ['ReferenceController and health', '/reference needs a token; /health does not', [
+    ['GET', '/reference', '', '200 ReferenceData', '', 'Fixed values in code', 'no table'],
+    ['GET', '/health', '', '200 { "status": "UP" }', '', 'Spring Boot Actuator', 'checks the database connection'],
+    ['GET', '/health/liveness', '', '200 { "status": "UP" }', '', 'Spring Boot Actuator', 'does not touch the database'],
+  ]],
+]
+const esc = s => s.replace(/</g, '&lt;')
+rows.innerHTML = groups.map(([name, who, list]) =>
+  `<tr class="g"><td colspan="4">${name}<span>${who}</span></td></tr>` + list.map(([m, p, q, r, note, s, t]) =>
+  `<tr><td><code><span class="v${m === 'GET' ? '' : ' w'}">${m}</span>${p}</code></td>
+   <td>${q ? `<code>${q}</code>` : '<span class="n">None</span>'}</td>
+   <td><code>${esc(r)}</code>${note ? `<br><span class="n">${note}</span>` : ''}</td>
+   <td>${s}: <span class="n">${t}</span></td></tr>`).join('')).join('')
+
+const contracts = [
+  ['', 'RegisterRequest', 'fullName: string, max 200\nemail: email, max 254\npassword: string, min 10'],
+  ['', 'LoginRequest', 'username: string\npassword: string'],
+  ['', 'AccessRequest', 'allowed: boolean'],
+  ['', 'ProfileRequest', 'fullName: string, max 200'],
+  ['', 'HireEmployeeRequest', 'employeeCode: string, max 20\nfullName: string, max 200\nemail: email, max 254\ncountryCode: string\ndepartment: string\njobTitle: string, max 100\nlevel: string\nhireDate: date\nannualAmount: decimal(12,2)\ncurrency: string'],
+  ['', 'UpdateEmployeeRequest', 'employeeCode, fullName, email,\ncountryCode, department, jobTitle,\nlevel: same as HireEmployeeRequest\nterminationDate?: date'],
+  ['', 'SalaryChangeRequest', 'annualAmount: decimal(12,2)\ncurrency: string\neffectiveDate: date\nreason: SalaryReason'],
+  ['r', 'LoginResponse', 'token: string (JWT)\nuser: AccountResponse'],
+  ['r', 'AccountResponse', 'id: number\nusername: string\nfullName: string\nrole: Role\nstatus: AccountStatus\ncreatedAt: timestamp'],
+  ['r', 'EmployeeResponse', 'id: number\nemployeeCode, fullName, email: string\ncountryCode, department: string\njobTitle, level: string\nhireDate: date\nterminationDate?: date\nactive: boolean\nannualAmount?: decimal\ncurrency?: string'],
+  ['r', 'SalaryResponse', 'id: number\nannualAmount: decimal\ncurrency: string\neffectiveDate: date\nreason: SalaryReason\nstate: SalaryState\ncreatedBy?: string\ncreatedAt: timestamp'],
+  ['r', 'PageResponse<T>', 'items: T[]\ntotal: number, across all pages\npage: number, from 0\nsize: number, 1 to 100, default 25'],
+  ['r', 'InsightsSummaryResponse', 'totals: { employees, payrollUsd,\n  medianUsd? }\nratesAsOf: date\nbyCountry, byDepartment, byLevel:\n  { name, employees, payrollUsd,\n    minUsd, medianUsd, maxUsd }[]\nhistory: PayrollPoint[]\nlastYear: { joined, departed, raises }\nrecentChanges: { employeeId, fullName,\n  reason, annualAmount, currency,\n  effectiveDate }[]'],
+  ['r', 'PayrollPoint', 'date: date\nemployees: number\npayrollUsd: decimal'],
+  ['r', 'RolePayResponse', 'jobTitle, level: string\nemployees: number\ncurrency: string\nminimum, median, maximum: decimal'],
+  ['r', 'PayOutlierResponse', 'employeeId: number\nemployeeCode, fullName: string\ncountryCode, department: string\njobTitle, level: string\nannualAmount: decimal\ncurrency: string\npeerMedian: decimal\npeers: number\ndifferencePercent: decimal'],
+  ['r', 'UnchangedPayResponse', 'employeeId: number\nemployeeCode, fullName: string\ncountryCode, department: string\njobTitle, level: string\nannualAmount: decimal\ncurrency: string\nunchangedSince: date'],
+  ['r', 'ReferenceData', 'countries: { code, name, currency }[]\ncurrencies: string[]\ndepartments: string[]\nlevels: string[]'],
+  ['e', 'Role', 'ADMIN, USER'],
+  ['e', 'AccountStatus', 'PENDING, ACTIVE, REVOKED'],
+  ['e', 'SalaryReason', 'HIRE, MERIT, PROMOTION,\nMARKET_ADJUSTMENT, CORRECTION'],
+  ['e', 'SalaryState', 'CURRENT, SCHEDULED, REPLACED, PAST'],
+  ['e', 'sort', 'name, code, department, hireDate'],
+  ['e', 'position', 'ABOVE, BELOW'],
+]
+types.innerHTML = contracts.map(([k, n, f]) => `<div class="c ${k}"><h3>${esc(n)}</h3><div class="f">${f}</div></div>`).join('')
+</script>
+</html>
